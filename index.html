@@ -1,0 +1,2382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AURA Hz">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#080c14">
+  <title>AURA Hz — 나만의 힐링 &amp; 운세 주파수</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & RESET (Zero External Dependencies)
+       ========================================================================== */
+    :root {
+      --bg-void: #080c14;
+      --ivory: #f7f3eb;
+      --ivory-soft: rgba(247, 243, 235, 0.78);
+      --ivory-muted: rgba(247, 243, 235, 0.50);
+      --gold: #e8c78b;
+      --mint: #7ce8c8;
+      --glass: rgba(9, 13, 22, 0.62);
+      --glass-strong: rgba(10, 14, 24, 0.94);
+      --border: rgba(255, 250, 240, 0.14);
+      --border-active: rgba(232, 199, 139, 0.62);
+      --radius-pill: 999px;
+      --radius-xl: 24px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Segoe UI", sans-serif;
+      --font-serif: Georgia, "Nanum Myeongjo", "Batang", serif;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-void);
+      color: var(--ivory);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    button, input { font-family: inherit; color: inherit; }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      touch-action: manipulation;
+      transition: transform 0.15s var(--ease), background-color 0.22s ease, border-color 0.22s ease, opacity 0.22s ease, box-shadow 0.22s ease;
+    }
+    button:active { transform: scale(0.96); }
+    .hidden { display: none !important; }
+
+    /* ==========================================================================
+       2. BACKGROUND LAYERS (z-index 1-5, strictly pointer-events: none)
+       ========================================================================== */
+    #backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+      pointer-events: none;
+      background: var(--bg-void);
+    }
+
+    #sceneGradient {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      transition: background 1.4s ease;
+      background: radial-gradient(circle at 35% 24%, #1a3843 0%, #091720 54%, #04080e 100%);
+    }
+
+    .photo-layer {
+      position: absolute;
+      inset: -5%;
+      z-index: 2;
+      width: 110%;
+      height: 110%;
+      object-fit: cover;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1.5s var(--ease);
+      filter: brightness(0.60) contrast(1.06) saturate(1.06);
+      will-change: transform, opacity;
+    }
+
+    .photo-layer.visible {
+      opacity: 0.90;
+      animation: kenBurns 42s ease-in-out infinite alternate;
+    }
+
+    @keyframes kenBurns {
+      0% { transform: scale(1.0) translate3d(0%, 0%, 0); }
+      50% { transform: scale(1.055) translate3d(-1.1%, -0.7%, 0); }
+      100% { transform: scale(1.085) translate3d(1.0%, 0.6%, 0); }
+    }
+
+    #filmGrain {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0.045;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.35) 1px, transparent 0);
+      background-size: 3px 3px;
+      mix-blend-mode: overlay;
+    }
+
+    #vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 45%, rgba(5, 8, 17, 0.14) 0%, rgba(4, 7, 15, 0.78) 100%);
+      transition: opacity 0.8s ease;
+    }
+    body.zen-mode #vignette { opacity: 0.42; }
+
+    #atmosphereCanvas {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      opacity: 0.92;
+    }
+
+    /* ==========================================================================
+       3. GLASS PRIMITIVES & TOP BAR (z-index: 30)
+       ========================================================================== */
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 46px -14px rgba(0, 0, 0, 0.70);
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      min-height: 36px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+      color: var(--ivory-soft);
+      font-size: 0.82rem;
+      font-weight: 500;
+      white-space: nowrap;
+      pointer-events: auto;
+    }
+    .pill-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--ivory);
+      border-color: rgba(255, 250, 240, 0.28);
+    }
+    .pill-btn.active {
+      background: linear-gradient(135deg, rgba(232, 199, 139, 0.26), rgba(124, 232, 200, 0.14));
+      border-color: var(--border-active);
+      color: #fff8e7;
+    }
+
+    #topBar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: calc(14px + var(--safe-top)) 20px 12px;
+      pointer-events: auto;
+      transition: opacity 0.5s var(--ease), transform 0.5s var(--ease);
+    }
+    body.zen-mode #topBar {
+      opacity: 0;
+      transform: translateY(-16px);
+      pointer-events: none;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--ivory);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.32);
+      transition: background-color 0.35s ease, box-shadow 0.35s ease;
+    }
+    body.is-playing .status-dot {
+      background: var(--mint);
+      box-shadow: 0 0 12px var(--mint);
+      animation: pulseDot 2.6s ease-in-out infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 0.72; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .btn-quiz-top {
+      background: linear-gradient(135deg, rgba(232, 199, 139, 0.24), rgba(255, 255, 255, 0.06));
+      border-color: rgba(232, 199, 139, 0.42);
+      color: #fdf2d6;
+    }
+
+    /* ==========================================================================
+       4. CENTER STAGE (z-index: 10, wrapper pointer-events: none)
+       ========================================================================== */
+    #centerStage {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: calc(76px + var(--safe-top)) 24px calc(196px + var(--safe-bottom));
+      text-align: center;
+      pointer-events: none;
+      transition: padding 0.55s var(--ease);
+    }
+    body.zen-mode #centerStage { padding: 40px 28px 96px; }
+
+    .affirmation-wrap {
+      max-width: 720px;
+      width: 100%;
+      pointer-events: auto;
+    }
+
+    .theme-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      margin-bottom: 18px;
+      border-radius: var(--radius-pill);
+      background: rgba(10, 14, 24, 0.52);
+      border: 1px solid rgba(232, 199, 139, 0.34);
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--gold);
+      transition: opacity 0.45s ease;
+    }
+    body.zen-mode .theme-badge { opacity: 0.6; }
+
+    #affirmationQuote {
+      font-family: var(--font-serif);
+      font-size: clamp(1.26rem, 3.1vw, 2.05rem);
+      font-weight: 400;
+      line-height: 1.72;
+      color: #fffcf5;
+      text-shadow: 0 4px 30px rgba(0, 0, 0, 0.80), 0 1px 8px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+      pointer-events: auto;
+      transition: opacity 0.4s ease, transform 0.4s var(--ease);
+      word-break: keep-all;
+    }
+    #affirmationQuote.fading { opacity: 0; transform: translateY(6px); }
+
+    .affirmation-meta {
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.45s ease;
+    }
+    body.zen-mode .affirmation-meta { opacity: 0.45; }
+    body.zen-mode .affirmation-meta:hover { opacity: 1; }
+    .btn-next-quote { padding: 6px 13px; font-size: 0.76rem; min-height: 32px; }
+
+    /* ==========================================================================
+       5. BOTTOM FLOATING GLASS DOCK (z-index: 30, Safe-Area Bottom)
+       ========================================================================== */
+    #dockWrapper {
+      position: fixed;
+      bottom: calc(12px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      width: min(95vw, 840px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      pointer-events: auto;
+      transition: opacity 0.5s var(--ease), transform 0.5s var(--ease);
+    }
+    body.zen-mode #dockWrapper {
+      opacity: 0;
+      transform: translate(-50%, 30px);
+      pointer-events: none;
+    }
+
+    #bottomDock {
+      width: 100%;
+      border-radius: var(--radius-xl);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .dock-row-1 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    #playBtn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f5deb3, #8be8cb);
+      color: #070d18;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 20px rgba(232, 199, 139, 0.28);
+    }
+    body.is-playing #playBtn {
+      box-shadow: 0 0 0 6px rgba(124, 232, 200, 0.16), 0 8px 24px rgba(124, 232, 200, 0.35);
+    }
+
+    .preset-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+    }
+    .preset-pills .pill-btn {
+      padding: 7px 11px;
+      font-size: 0.78rem;
+      min-height: 34px;
+    }
+
+    .dock-row-2 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 250, 240, 0.09);
+    }
+
+    .vol-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 130px;
+      max-width: 240px;
+    }
+
+    .dock-right-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .dock-footer-note {
+      font-size: 0.70rem;
+      color: var(--ivory-muted);
+      text-align: center;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+      pointer-events: none;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #fff7e6;
+      border: 2px solid #090e1a;
+      box-shadow: 0 0 8px rgba(232, 199, 139, 0.55);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #fff7e6;
+      border: 2px solid #090e1a;
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       6. SLIDE-UP FINE-TUNE DRAWER (z-index: 40, display: none when closed)
+       ========================================================================== */
+    #drawerBackdrop {
+      display: none;
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 38;
+      background: rgba(4, 6, 12, 0.54);
+    }
+    #drawerBackdrop.open {
+      display: block;
+      pointer-events: auto;
+    }
+
+    #fineTuneDrawer {
+      display: none;
+      pointer-events: none;
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      width: min(100vw, 680px);
+      max-height: 84vh;
+      overflow-y: auto;
+      border-radius: 26px 26px 0 0;
+      padding: 18px 22px calc(26px + var(--safe-bottom));
+      background: var(--glass-strong);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.78);
+    }
+    #fineTuneDrawer.open {
+      display: block;
+      pointer-events: auto;
+      animation: drawerSlideUp 0.28s var(--ease);
+    }
+    @keyframes drawerSlideUp {
+      from { transform: translate(-50%, 40px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+
+    .drawer-handle {
+      width: 38px; height: 4px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22); margin: 0 auto 14px;
+    }
+    .drawer-header {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px;
+    }
+    .drawer-section { margin-bottom: 20px; }
+    .drawer-section:last-child { margin-bottom: 0; }
+    .drawer-label-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 0.8rem; color: var(--ivory-soft); margin-bottom: 10px;
+    }
+    .drawer-val { color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .carrier-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      background: rgba(124, 232, 200, 0.14); border: 1px solid rgba(124, 232, 200, 0.34);
+      color: var(--mint); font-size: 0.7rem; font-weight: 600; margin-left: 6px;
+    }
+
+    .chip-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .chip-btn {
+      padding: 8px 4px; border-radius: 11px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 250, 240, 0.12);
+      font-size: 0.76rem; font-weight: 600; color: var(--ivory-soft); text-align: center;
+    }
+    .chip-btn:hover { background: rgba(255, 255, 255, 0.14); color: var(--ivory); }
+    .chip-btn.active {
+      background: rgba(232, 199, 139, 0.24); border-color: var(--border-active); color: #fff8e7;
+    }
+
+    .ambient-sliders { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+
+    /* ==========================================================================
+       7. MODALS (z-index: 50, strictly display: none & pointer-events: none when closed)
+       ========================================================================== */
+    .modal-overlay {
+      display: none;
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 7, 15, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      align-items: center;
+      justify-content: center;
+      padding: calc(16px + var(--safe-top)) 16px calc(16px + var(--safe-bottom));
+    }
+    .modal-overlay.open {
+      display: flex;
+      pointer-events: auto;
+      animation: fadeInModal 0.22s ease;
+    }
+    @keyframes fadeInModal {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-box {
+      width: 100%;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius-xl);
+      padding: 20px 22px;
+      background: rgba(11, 15, 26, 0.96);
+      border: 1px solid var(--border);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.80);
+    }
+
+    .scene-gallery-box { max-width: 840px; }
+    .quiz-box { max-width: 480px; overflow-y: auto; }
+
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 14px;
+    }
+
+    .scene-cat-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 8px; margin-bottom: 14px;
+    }
+    .scene-cat-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .scene-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+      gap: 10px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .scene-card {
+      position: relative; height: 112px; border-radius: 15px; overflow: hidden;
+      border: 1.5px solid rgba(255, 250, 240, 0.14);
+      text-align: left; display: flex; flex-direction: column; justify-content: flex-end; padding: 10px;
+    }
+    .scene-card:hover { border-color: rgba(232, 199, 139, 0.52); transform: translateY(-2px); }
+    .scene-card.active { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(232, 199, 139, 0.28); }
+    .scene-card-img {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; filter: brightness(0.7) contrast(1.06);
+      pointer-events: none; transition: transform 0.5s var(--ease);
+    }
+    .scene-card:hover .scene-card-img { transform: scale(1.06); }
+    .scene-card-scrim {
+      position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(180deg, rgba(5, 8, 17, 0.08) 15%, rgba(5, 8, 17, 0.86) 100%);
+    }
+    .scene-card-title { position: relative; z-index: 2; font-size: 0.79rem; font-weight: 600; color: #fffaf0; line-height: 1.3; }
+    .scene-card-sub { position: relative; z-index: 2; font-size: 0.68rem; color: rgba(247, 243, 235, 0.74); margin-top: 2px; }
+    .scene-active-dot {
+      position: absolute; top: 8px; right: 8px; z-index: 2;
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--mint); box-shadow: 0 0 10px var(--mint); opacity: 0;
+    }
+    .scene-card.active .scene-active-dot { opacity: 1; }
+
+    /* Quiz */
+    .quiz-progress { height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; margin: 10px 0 18px; }
+    .quiz-progress-bar { height: 100%; width: 20%; background: linear-gradient(90deg, var(--gold), var(--mint)); transition: width 0.3s var(--ease); }
+    .quiz-opt {
+      width: 100%; text-align: left; padding: 13px 15px; margin-bottom: 9px;
+      border-radius: 14px; background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 250, 240, 0.12); font-size: 0.88rem; color: var(--ivory);
+    }
+    .quiz-opt:hover { background: rgba(232, 199, 139, 0.16); border-color: rgba(232, 199, 139, 0.48); }
+    .quiz-result-card {
+      padding: 16px; border-radius: 16px;
+      background: rgba(232, 199, 139, 0.09); border: 1px solid rgba(232, 199, 139, 0.28);
+      margin: 14px 0 18px; text-align: left;
+    }
+    .btn-primary-full {
+      width: 100%; padding: 13px; border-radius: var(--radius-pill);
+      background: linear-gradient(135deg, #f3d79e, #84e5c8);
+      color: #070e1a; font-size: 0.9rem; font-weight: 700;
+    }
+
+    /* Non-Intrusive Monetization: Quiz Object Card & Drawer Support Link */
+    .objet-card {
+      margin-top: 14px;
+      padding: 13px 15px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(232, 199, 139, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+    }
+    .objet-meta { min-width: 0; flex: 1; }
+    .objet-label {
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      margin-bottom: 3px;
+    }
+    .objet-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ivory);
+      margin-bottom: 2px;
+    }
+    .objet-desc {
+      font-size: 0.74rem;
+      color: var(--ivory-muted);
+      line-height: 1.4;
+    }
+    .objet-link {
+      flex-shrink: 0;
+      padding: 7px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(232, 199, 139, 0.16);
+      border: 1px solid rgba(232, 199, 139, 0.40);
+      color: #fdf2d6;
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .objet-link:hover {
+      background: rgba(232, 199, 139, 0.28);
+      border-color: rgba(232, 199, 139, 0.68);
+    }
+
+    .drawer-footer-block {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 250, 240, 0.10);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+    }
+    .drawer-disclaimer {
+      font-size: 0.72rem;
+      color: var(--ivory-muted);
+      line-height: 1.5;
+    }
+    .support-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.78rem;
+      color: var(--gold);
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(232, 199, 139, 0.08);
+      border: 1px solid rgba(232, 199, 139, 0.22);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .support-link:hover {
+      background: rgba(232, 199, 139, 0.18);
+      color: #fff6df;
+    }
+
+    /* Zen Mode Floating Pill (display: none unless zen-mode) */
+    #zenPill {
+      display: none;
+      pointer-events: none;
+      position: fixed;
+      bottom: calc(22px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 32;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: var(--radius-pill);
+      max-width: 94vw;
+    }
+    body.zen-mode #zenPill {
+      display: flex;
+      pointer-events: auto;
+      opacity: 0.78;
+    }
+    body.zen-mode #zenPill:hover { opacity: 1; }
+    .zen-vol-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 82px;
+    }
+    body.zen-mode #zenPill {
+      display: flex;
+      pointer-events: auto;
+      opacity: 0.72;
+    }
+    body.zen-mode #zenPill:hover { opacity: 1; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: calc(18px + var(--safe-top));
+      left: 50%;
+      transform: translate(-50%, -20px);
+      z-index: 60;
+      padding: 9px 16px;
+      border-radius: var(--radius-pill);
+      background: rgba(12, 17, 29, 0.94);
+      border: 1px solid rgba(232, 199, 139, 0.44);
+      color: #fff6df;
+      font-size: 0.8rem;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s var(--ease);
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 720px) {
+      #topBar { padding: calc(12px + var(--safe-top)) 14px 10px; }
+      .pill-btn { padding: 7px 11px; font-size: 0.76rem; }
+      #centerStage { padding: calc(68px + var(--safe-top)) 20px calc(225px + var(--safe-bottom)); }
+      #bottomDock { padding: 11px 12px; }
+      .ambient-sliders { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Hidden Keep-Alive Audio for iOS/Android Background Playback -->
+  <audio id="keepAliveAudio" loop playsinline preload="auto" class="hidden"></audio>
+
+  <!-- Background Layers (z-index 1-5, pointer-events: none) -->
+  <div id="backdrop" aria-hidden="true">
+    <div id="sceneGradient"></div>
+    <img id="photoA" class="photo-layer" alt="">
+    <img id="photoB" class="photo-layer" alt="">
+    <div id="filmGrain"></div>
+    <div id="vignette"></div>
+    <canvas id="atmosphereCanvas"></canvas>
+  </div>
+
+  <input id="customPhotoInput" type="file" accept="image/*" class="hidden">
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Top Minimal Bar (z-index: 30) -->
+  <header id="topBar">
+    <div class="brand">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span>AURA Hz</span>
+    </div>
+    <nav class="top-actions" aria-label="상단 메뉴">
+      <button id="openQuizBtn" type="button" class="pill-btn btn-quiz-top">✨ 내 주파수 찾기</button>
+      <button id="sceneMenuBtn" type="button" class="pill-btn">배경</button>
+      <button id="zenBtn" type="button" class="pill-btn">몰입</button>
+    </nav>
+  </header>
+
+  <!-- Center Stage: Minimal Editorial Affirmation (z-index: 10) -->
+  <main id="centerStage">
+    <div class="affirmation-wrap">
+      <div id="centerThemeBadge" class="theme-badge">🌙 깊은 수면 · 432Hz</div>
+      <p id="affirmationQuote" title="클릭하면 다음 확언으로 넘어갑니다"></p>
+      <div class="affirmation-meta">
+        <button id="nextQuoteBtn" type="button" class="pill-btn btn-next-quote">다음 확언 ↻</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Floating Glass Dock (z-index: 30) -->
+  <div id="dockWrapper">
+    <section id="bottomDock" class="glass" aria-label="주파수 플레이어">
+      <div class="dock-row-1">
+        <button id="playBtn" type="button" aria-label="재생 또는 일시정지">
+          <svg id="iconPlay" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="iconPause" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        </button>
+
+        <div class="preset-pills" role="group" aria-label="힐링 및 운세 프리셋">
+          <button type="button" class="pill-btn active" data-preset="sleep">🌙 깊은 수면</button>
+          <button type="button" class="pill-btn" data-preset="wealth">💰 재물운</button>
+          <button type="button" class="pill-btn" data-preset="love">💗 애정운</button>
+          <button type="button" class="pill-btn" data-preset="reunion">💌 재회운</button>
+          <button type="button" class="pill-btn" data-preset="luck">🍀 행운·기적</button>
+          <button type="button" class="pill-btn" data-preset="focus">🎯 초집중</button>
+        </div>
+      </div>
+
+      <div class="dock-row-2">
+        <div class="vol-control">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0; opacity:0.78;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <input id="masterVolSlider" type="range" min="0" max="100" value="72" aria-label="마스터 볼륨">
+        </div>
+
+        <div class="dock-right-controls">
+          <button id="timerCycleBtn" type="button" class="pill-btn">⏱ 끄기</button>
+          <button id="openDrawerBtn" type="button" class="pill-btn">🎛 세부 조절</button>
+        </div>
+      </div>
+    </section>
+    <p class="dock-footer-note">운세 주파수는 긍정적인 마음가짐과 휴식을 돕는 힐링 콘텐츠입니다.</p>
+  </div>
+
+  <!-- Slide-Up Fine-Tune Drawer (z-index: 40, display: none when closed) -->
+  <div id="drawerBackdrop"></div>
+  <aside id="fineTuneDrawer" aria-label="세부 사운드 조절">
+    <div class="drawer-handle"></div>
+    <div class="drawer-header">
+      <h2 style="font-size:0.96rem; font-weight:700;">세부 사운드 조절</h2>
+      <button id="closeDrawerBtn" type="button" class="pill-btn" style="min-height:30px; padding:5px 12px;">완료</button>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-label-row">
+        <span>솔페지오 · 운세 주파수</span>
+        <span id="drawerHzVal" class="drawer-val">432 Hz</span>
+      </div>
+      <div id="hzChips" class="chip-grid"></div>
+      <input id="fineHzSlider" type="range" min="100" max="1000" step="1" value="432" aria-label="커스텀 주파수">
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-label-row">
+        <span>바이노럴 비트 <span id="carrierSyncBadge" class="carrier-badge">216Hz 동기화</span></span>
+        <span id="drawerBeatVal" class="drawer-val">델타 3Hz</span>
+      </div>
+      <input id="fineBeatSlider" type="range" min="0" max="40" step="0.5" value="3" aria-label="바이노럴 비트 조절">
+    </div>
+
+    <div class="drawer-section">
+      <div class="ambient-sliders">
+        <div>
+          <div class="drawer-label-row"><span>🌧 밤비</span><span id="rainVal" class="drawer-val">8%</span></div>
+          <input id="rainSlider" type="range" min="0" max="100" value="8">
+        </div>
+        <div>
+          <div class="drawer-label-row"><span>🔥 벽난로</span><span id="fireVal" class="drawer-val">0%</span></div>
+          <input id="fireSlider" type="range" min="0" max="100" value="0">
+        </div>
+        <div>
+          <div class="drawer-label-row"><span>🌊 밤바다 파도</span><span id="waveVal" class="drawer-val">56%</span></div>
+          <input id="waveSlider" type="range" min="0" max="100" value="56">
+        </div>
+        <div>
+          <div class="drawer-label-row"><span>🌬 화이트 노이즈</span><span id="whiteVal" class="drawer-val">0%</span></div>
+          <input id="whiteSlider" type="range" min="0" max="100" value="0">
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-footer-block">
+      <p class="drawer-disclaimer">운세·솔페지오 주파수는 긍정적인 마음가짐과 깊은 휴식을 돕는 힐링 콘텐츠입니다.</p>
+      <a id="supportLink" href="#" class="support-link" target="_blank" rel="noopener noreferrer">오늘 밤 이 공간이 작은 위로가 되었다면, 따뜻한 차 한 잔 선물하기 →</a>
+    </div>
+  </aside>
+
+  <!-- 20-Scene Visual Background Gallery Modal (z-index: 50) -->
+  <div id="sceneModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="sceneModalTitle">
+    <div class="modal-box scene-gallery-box">
+      <div class="modal-head">
+        <h3 id="sceneModalTitle" style="font-size:1rem; font-weight:700; color:#fdf2d6;">감성 시네마그래프 배경</h3>
+        <button id="closeSceneBtn" type="button" class="pill-btn" style="min-height:30px; padding:5px 12px;">닫기</button>
+      </div>
+      <div class="scene-cat-bar">
+        <div class="scene-cat-pills" id="sceneCatPills">
+          <button type="button" class="pill-btn active" data-cat="전체">전체</button>
+          <button type="button" class="pill-btn" data-cat="자연·숲">자연·숲</button>
+          <button type="button" class="pill-btn" data-cat="물·밤하늘">물·밤하늘</button>
+          <button type="button" class="pill-btn" data-cat="실내·도시">실내·도시</button>
+        </div>
+        <button type="button" id="uploadPhotoBtn" class="pill-btn" style="color:#f5deb3; border-color:rgba(232,199,139,0.42);">+ 내 사진 배경</button>
+      </div>
+      <div id="sceneGrid" class="scene-grid"></div>
+    </div>
+  </div>
+
+  <!-- 5-Question Personalized Frequency Quiz Modal (z-index: 50) -->
+  <div id="quizModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="quizModalTitle">
+    <div class="modal-box quiz-box">
+      <div class="modal-head">
+        <h3 id="quizModalTitle" style="font-size:1rem; font-weight:700; color:#fdf2d6;">✨ 내 주파수 찾기</h3>
+        <button id="closeQuizBtn" type="button" class="pill-btn" style="min-height:30px; padding:5px 12px;">닫기</button>
+      </div>
+
+      <div id="quizStepView">
+        <div class="quiz-progress"><div id="quizBar" class="quiz-progress-bar"></div></div>
+        <div id="quizStepNum" style="font-size:0.75rem; color:var(--gold); margin-bottom:8px;">1 / 5</div>
+        <p id="quizQ" style="font-size:1.02rem; font-weight:600; line-height:1.5; margin-bottom:16px;"></p>
+        <div id="quizOpts"></div>
+      </div>
+
+      <div id="quizResultView" class="hidden" style="text-align:center;">
+        <div id="resEmoji" style="font-size:2.3rem; margin-bottom:6px;">🌙</div>
+        <div style="font-size:0.75rem; color:var(--gold); letter-spacing:0.08em;">오늘 밤의 맞춤 처방</div>
+        <h4 id="resTitle" style="font-size:1.2rem; font-weight:700; margin-top:4px;"></h4>
+        <div class="quiz-result-card">
+          <p id="resDesc" style="font-size:0.86rem; color:var(--ivory-soft); line-height:1.62; margin-bottom:10px;"></p>
+          <div id="resSpec" style="font-size:0.78rem; color:#fde68a; font-weight:600; margin-bottom:10px;"></div>
+          <p id="resQuote" style="font-family:var(--font-serif); font-size:0.88rem; color:#fffaf0; line-height:1.55; border-top:1px solid rgba(255,255,255,0.1); padding-top:10px;"></p>
+        </div>
+        <button id="applyQuizBtn" type="button" class="btn-primary-full">이 주파수와 배경으로 바로 듣기</button>
+        <button id="retryQuizBtn" type="button" class="pill-btn" style="width:100%; margin-top:10px;">다시 테스트하기</button>
+
+        <!-- Non-Intrusive Monetization Slot 2: Matching Night Object -->
+        <div class="objet-card" aria-label="오늘 밤의 오브제 추천">
+          <div class="objet-meta">
+            <div class="objet-label">✨ 오늘 밤의 오브제</div>
+            <div id="objetTitle" class="objet-title">은은한 터치 무드등</div>
+            <div id="objetDesc" class="objet-desc">잠들기 전 방 안을 포근한 전구색으로 채워주는 오브제</div>
+          </div>
+          <a id="objetLink" href="#" class="objet-link" target="_blank" rel="noopener noreferrer">자세히 보기 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zen Mode Floating Bottom Pill (display: none unless zen-mode) -->
+  <div id="zenPill" class="glass" aria-label="몰입 모드 컨트롤">
+    <button id="zenPlayBtn" type="button" class="pill-btn" style="min-height:30px; padding:4px 12px;">재생</button>
+    <div class="zen-vol-wrap">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0; opacity:0.75;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+      <input id="zenVolSlider" type="range" min="0" max="100" value="72" aria-label="몰입 모드 볼륨">
+    </div>
+    <button id="zenNextSceneBtn" type="button" class="pill-btn" style="min-height:30px; padding:4px 11px;">다음 배경</button>
+    <button id="zenExitBtn" type="button" class="pill-btn" style="min-height:30px; padding:4px 12px;">돌아가기</button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         0. MONETIZATION CONFIG (여기에 본인 스마트스토어/제휴/후원 링크만 붙여넣으세요)
+         ====================================================================== */
+      const MONETIZATION_CONFIG = {
+        supportUrl: '#', // 예: 'https://qr.kakaopay.com/...' 또는 'https://buymeacoffee.com/...'
+        objects: {
+          sleep: {
+            title: '은은한 터치 무드등',
+            desc: '잠들기 전 방 안을 포근한 전구색으로 채워주는 수면 오브제',
+            url: '#'
+          },
+          wealth: {
+            title: '우드 아로마 디퓨저',
+            desc: '공간의 공기를 차분하고 고급스럽게 정돈해 주는 우디 향기',
+            url: '#'
+          },
+          love: {
+            title: '플로럴 필로우 미스트',
+            desc: '베개 위에 은은하게 퍼지는 따뜻하고 다정한 꽃향기',
+            url: '#'
+          },
+          reunion: {
+            title: '웜톤 인센스 홀더',
+            desc: '고요한 밤 마음을 차분히 가라앉혀 주는 세라믹 인센스 오브제',
+            url: '#'
+          },
+          luck: {
+            title: '크리스탈 썬캐처',
+            desc: '아침 햇살을 반짝이는 무지개 빛으로 바꿔주는 행운의 오브제',
+            url: '#'
+          },
+          focus: {
+            title: '미니 데스크 램프',
+            desc: '눈의 피로를 줄이고 작업 공간에 깊은 몰입감을 더하는 조명',
+            url: '#'
+          }
+        }
+      };
+
+      /* ======================================================================
+         1. PWA INLINE MANIFEST INJECTION
+         ====================================================================== */
+      function injectPWAManifest() {
+        try {
+          const svgIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
+            '<defs><radialGradient id="g" cx="50%" cy="40%" r="65%">' +
+            '<stop offset="0%" stop-color="#22344d"/><stop offset="100%" stop-color="#080c14"/>' +
+            '</radialGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/>' +
+            '<circle cx="256" cy="256" r="142" fill="none" stroke="#e8c78b" stroke-width="14" opacity="0.85"/>' +
+            '<circle cx="256" cy="256" r="88" fill="none" stroke="#7ce8c8" stroke-width="8" opacity="0.65"/>' +
+            '<text x="256" y="274" text-anchor="middle" fill="#f7f3eb" font-size="78" font-family="Georgia,serif">Hz</text></svg>';
+          const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+          const manifest = {
+            name: 'AURA Hz — 나만의 힐링 & 운세 주파수',
+            short_name: 'AURA Hz',
+            description: '수면·재물운·애정운·재회운·집중을 위한 실시간 힐링 주파수 믹서',
+            start_url: '.',
+            display: 'standalone',
+            background_color: '#080c14',
+            theme_color: '#080c14',
+            icons: [
+              { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+              { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+            ]
+          };
+
+          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          const link = document.createElement('link');
+          link.rel = 'manifest';
+          link.href = URL.createObjectURL(blob);
+          document.head.appendChild(link);
+
+          const appleIcon = document.createElement('link');
+          appleIcon.rel = 'apple-touch-icon';
+          appleIcon.href = iconUrl;
+          document.head.appendChild(appleIcon);
+        } catch (e) {}
+      }
+
+      /* ======================================================================
+         2. 6 THEME-SPECIFIC AFFIRMATION POOLS (30 EACH = 180 UNIQUE QUOTES)
+         ====================================================================== */
+      const AFFIRMATION_THEMES = {
+        sleep: [
+          "오늘 하루도 충분히 잘 해냈습니다. 이제 모든 긴장을 내려놓고 평온한 밤에 기대어 보세요.",
+          "이 밤의 고요함 속에서 나의 몸과 마음은 가장 부드럽게 회복되고 있습니다.",
+          "숨을 깊게 내쉴 때마다 하루의 피로가 달빛 속으로 조용히 흩어집니다.",
+          "지금 이 순간, 나는 아무것도 증명하지 않아도 온전히 안전하고 평화롭습니다.",
+          "내일의 걱정은 내일에게 맡기고, 오늘 밤은 오직 나만의 깊은 쉼에 머뭅니다.",
+          "굳어 있던 어깨와 미간이 따뜻한 숨결과 함께 서서히 풀려갑니다.",
+          "고요한 어둠은 나를 감싸 안아주는 가장 다정한 담요가 되어줍니다.",
+          "오늘 내가 흘린 작은 노력들은 잠든 사이에도 고요히 뿌리를 내리고 있습니다.",
+          "나는 깊은 잠에 들 자격이 있으며, 내일 아침 맑고 가볍게 눈을 뜰 것입니다.",
+          "생각의 파도가 잔잔해지고, 내 마음의 호수에 별빛이 고요히 비칩니다.",
+          "지금 내 곁을 감싸는 이 부드러운 파동이 나의 신경을 포근하게 달래줍니다.",
+          "완벽하지 않았던 오늘의 순간들마저도 나는 다정하게 안아주고 놓아줍니다.",
+          "밤이 깊어질수록 내 안의 평온은 더욱 선명하고 단단해집니다.",
+          "나는 지금 이 고요한 시간 속에서 내 영혼의 숨소리에 귀를 기울입니다.",
+          "모든 소음이 멀어지고, 오직 따뜻한 안도감만이 나의 곁에 머뭅니다.",
+          "오늘 하루 나를 지켜준 나의 몸에게 조용히 고맙다고 말해줍니다.",
+          "불안은 잠시 스쳐 가는 구름일 뿐, 내 안의 하늘은 언제나 맑고 넓습니다.",
+          "나는 지금 이 순간을 통제하려 애쓰지 않고, 자연스러운 흐름에 나를 맡깁니다.",
+          "따뜻한 벽난로 앞처럼 내 마음 가장 깊은 곳에 포근한 온기가 번져갑니다.",
+          "오늘 밤의 휴식이 내일의 나를 가장 빛나는 컨디션으로 이끌어 줍니다.",
+          "나는 스스로를 다그치지 않습니다. 천천히 쉬어가도 괜찮습니다.",
+          "깊은 밤의 정적이 나의 지친 마음을 가장 부드러운 손길로 어루만집니다.",
+          "오늘의 아쉬움은 밤바람에 실어 보내고, 오직 평온함만 품에 안습니다.",
+          "눈을 감는 순간, 세상의 모든 분주함이 멈추고 나만의 성소가 열립니다.",
+          "나는 지금 충분히 안전하며, 사랑받고 있고, 보호받고 있습니다.",
+          "내 호흡은 느리고 깊으며, 한 번의 숨결마다 마음이 한 층 더 가벼워집니다.",
+          "오늘 밤 나의 꿈결은 잔잔한 호수처럼 맑고 포근할 것입니다.",
+          "지친 하루 끝에서 나를 기다려준 이 고요한 밤에게 진심으로 감사합니다.",
+          "나는 오늘의 모든 짐을 문밖에 내려놓고 가벼운 마음으로 잠자리에 듭니다.",
+          "이 밤이 지나면 나의 마음은 새벽이슬처럼 맑고 새롭게 깨어날 것입니다."
+        ],
+        wealth: [
+          "돈과 풍요로운 기회들이 매일 자연스럽고 편안하게 나에게 흘러들어옵니다.",
+          "나는 넉넉한 재물과 마음의 여유를 동시에 누릴 충분한 자격이 있습니다.",
+          "예상치 못한 수익과 반가운 재물 소식이 기분 좋게 나를 찾아옵니다.",
+          "나의 재능과 노력은 세상에 가치 있게 쓰이며, 풍성한 보상으로 돌아옵니다.",
+          "나는 부족함이 아니라 이미 내 손에 쥐어진 풍성함과 감사에 집중합니다.",
+          "나의 통장과 자산은 날마다 건강하고 안정적으로 자라나고 있습니다.",
+          "풍요는 나의 자연스러운 상태이며, 나는 돈과 건강하고 따뜻한 관계를 맺습니다.",
+          "내가 내딛는 모든 걸음마다 귀한 인연과 수익으로 이어지는 기회가 열립니다.",
+          "나는 과거의 결핍을 내려놓고, 지금 이 순간 풍요의 888Hz 주파수에 나를 맞춥니다.",
+          "돈은 나에게 기쁨과 자유, 그리고 사랑하는 이들을 지키는 따뜻한 도구가 됩니다.",
+          "오늘도 보이지 않는 곳에서 나를 위한 가장 좋은 재물운이 준비되고 있습니다.",
+          "나는 풍요로운 마음을 지녔기에, 풍요로운 현실을 자연스럽게 창조합니다.",
+          "나의 아이디어와 선택에는 언제나 맑은 직관과 재물의 행운이 깃들어 있습니다.",
+          "세상은 나에게 넉넉하며, 내가 필요로 하는 모든 자원은 제때 채워집니다.",
+          "나는 경제적 자유와 마음의 평화를 함께 누리는 삶을 살아갑니다.",
+          "내가 하는 일은 나에게도 기쁨이 되고, 세상에 가치를 더해 큰 보상으로 돌아옵니다.",
+          "나는 더 큰 부와 성공을 담을 수 있는 넓고 단단한 그릇을 가지고 있습니다.",
+          "나는 나의 가치를 잘 알기에, 그에 걸맞은 풍성한 대우와 수익을 받습니다.",
+          "돈을 쓸 때도 감사함으로 보내고, 그 돈이 몇 배의 풍요로 돌아옴을 믿습니다.",
+          "나의 삶에는 새로운 수입원과 기분 좋은 제안들이 끊임없이 연결됩니다.",
+          "나는 풍요를 나누는 기쁨을 알며, 나눌수록 나의 삶은 더 넉넉해집니다.",
+          "내 앞에는 언제나 최선의 기회와 지혜로운 재정적 선택이 선명하게 보입니다.",
+          "나는 두려움이 아닌 설렘으로 나의 풍요로운 내일을 맞이합니다.",
+          "오늘 밤 내가 품은 풍요의 소망은 고요한 별빛처럼 현실로 천천히 내려옵니다.",
+          "나는 행운과 재물을 쫓아가지 않아도, 그것들이 머물고 싶어 하는 사람이 됩니다.",
+          "나의 하루는 감사할 일들과 기분 좋은 수익의 신호들로 채워집니다.",
+          "내 삶에 들어오는 모든 재물은 나와 소중한 이들의 평안을 든든히 지켜줍니다.",
+          "나는 지금 이 순간에도 풍요와 번영의 강물 위에 편안히 떠 있습니다.",
+          "나의 진심 어린 감사가 내일의 더 큰 재물운과 축복을 불러옵니다.",
+          "나는 이미 풍요로운 사람이며, 내일은 더 큰 넉넉함이 나를 기다립니다."
+        ],
+        love: [
+          "나는 있는 그대로 충분히 사랑받을 자격이 있는 따뜻하고 매력적인 사람입니다.",
+          "내 곁에는 나를 진심으로 아끼고 존중해 주는 다정한 사랑이 머뭅니다.",
+          "나는 설레고 편안하며 서로의 마음을 깊이 이해하는 인연을 끌어당깁니다.",
+          "나의 마음이 사랑으로 충만할수록, 그 온기에 이끌린 좋은 사람이 다가옵니다.",
+          "나는 억지로 애쓰지 않아도 나다운 모습 그대로 깊이 사랑받습니다.",
+          "오늘 밤 나의 마음은 따뜻한 사랑과 설레는 인연을 향해 부드럽게 열려 있습니다.",
+          "나와 결이 맞는 다정한 사람이 지금 이 순간에도 나에게 가까워지고 있습니다.",
+          "나는 건강한 경계와 깊은 신뢰 속에서 가장 아름다운 사랑을 나눕니다.",
+          "나의 미소와 진심은 상대방의 마음을 가장 부드럽게 녹이는 빛이 됩니다.",
+          "나는 과거의 아픔을 부드럽게 치유하고, 새로운 사랑의 설렘을 맞이합니다.",
+          "내 삶에는 나를 웃게 하고 마음을 포근하게 안아주는 인연이 가득합니다.",
+          "나는 사랑받기 위해 나를 감추지 않으며, 진실한 나로 온전히 사랑받습니다.",
+          "서로의 다름을 다정하게 존중할 때, 나의 사랑은 더욱 깊고 단단해집니다.",
+          "나는 오늘도 나 자신을 가장 먼저 다정하게 사랑하고 아껴줍니다.",
+          "나의 따뜻한 에너지가 진실하고 선한 인연을 자석처럼 이끌어옵니다.",
+          "사랑은 나에게 불안이 아니라 가장 깊은 안도감과 기쁨으로 다가옵니다.",
+          "나는 누군가에게 가장 소중하고 아끼고 싶은 존재로 기억됩니다.",
+          "내 마음속의 다정함이 돌고 돌아 더 큰 사랑과 배려로 나에게 돌아옵니다.",
+          "나는 사랑의 639Hz 주파수 안에서 모든 관계가 조화롭게 피어남을 느낍니다.",
+          "기분 좋은 우연과 설레는 만남이 나의 일상 속에 자연스럽게 스며듭니다.",
+          "나는 상대방의 진심을 맑게 알아보는 눈과 따뜻한 마음을 지녔습니다.",
+          "함께 있을 때 침묵마저 편안한, 그런 깊고 따뜻한 인연이 내 곁에 옵니다.",
+          "나는 사랑에 대해 두려움이 아닌 따뜻한 기대와 신뢰를 품습니다.",
+          "나의 하루는 다정한 말 한마디와 따뜻한 시선들로 포근하게 채워집니다.",
+          "나는 서로의 성장을 응원하고 빛내주는 성숙하고 아름다운 사랑을 합니다.",
+          "오늘 밤 내가 보내는 따뜻한 마음이 소중한 인연에게 포근히 닿기를 바랍니다.",
+          "나는 사랑이 넘치는 사람이며, 내 주변은 언제나 온기로 가득합니다.",
+          "나의 진심은 꾸미지 않아도 상대방의 마음 가장 깊은 곳에 닿습니다.",
+          "나는 나를 진심으로 귀하게 여겨주는 사람과 행복한 시간을 나눕니다.",
+          "나는 언제나 사랑의 주파수에 머물며, 가장 아름다운 인연을 맞이합니다."
+        ],
+        reunion: [
+          "진심으로 이어진 인연은 잠시 멀어져도 결국 가장 좋은 타이밍에 다시 닿습니다.",
+          "우리 사이에 쌓였던 오해와 서운함은 밤바람처럼 부드럽게 흩어지고 있습니다.",
+          "그리운 마음은 집착이 아닌 따뜻한 축복으로 변해 상대방의 마음에 조용히 닿습니다.",
+          "서로가 가장 성숙하고 단단해진 모습으로 다시 마주할 날이 자연스럽게 다가옵니다.",
+          "나는 조급함을 내려놓고, 두 사람의 인연이 가장 평온하게 회복되기를 신뢰합니다.",
+          "우리의 소중했던 기억들이 따뜻한 온기가 되어 서로의 마음을 부드럽게 어루만집니다.",
+          "잠시 멈춰 선 이 시간은 서로를 더 깊이 이해하고 아끼기 위한 쉼표입니다.",
+          "나는 상대방을 원망하지 않고, 진심 어린 평안과 따뜻한 마음을 보냅니다.",
+          "내 마음이 고요하고 단단해질수록, 그리운 인연과의 연결은 더욱 맑고 선명해집니다.",
+          "반가운 연락과 따뜻한 안부가 가장 자연스럽고 기분 좋은 순간에 찾아옵니다.",
+          "우리는 과거의 상처를 치유하고, 전보다 더 깊고 편안한 관계로 다시 시작합니다.",
+          "서로를 향한 진심은 시간이 지나도 바래지 않고 조용히 제자리를 찾아갑니다.",
+          "나는 지금 이 순간 나 자신을 먼저 사랑하며, 다시 만날 날을 빛나게 준비합니다.",
+          "굳게 닫혀 있던 마음의 문이 528Hz의 부드러운 파동과 함께 서서히 열립니다.",
+          "우리 사이의 모든 갈등은 녹아내리고, 오직 따뜻한 그리움과 이해만 남습니다.",
+          "나는 상대를 억지로 붙잡지 않아도, 진정한 인연은 스스로 돌아옴을 압니다.",
+          "오늘 밤 내가 품은 다정한 진심이 먼 곳의 그 사람에게도 잔잔히 전해집니다.",
+          "다시 마주하게 될 그날, 우리는 어색함 대신 환한 미소로 서로를 안아줄 것입니다.",
+          "시간이 흐를수록 상대방의 기억 속에 나의 따뜻했던 모습들이 선명하게 떠오릅니다.",
+          "나는 이 기다림의 시간조차 나를 더 아름답고 지혜롭게 가꾸는 선물로 삼습니다.",
+          "우리의 이야기는 여기서 끝이 아니라, 더 따뜻한 다음 장을 준비하고 있습니다.",
+          "서로의 빈자리가 소중함을 일깨워 주고, 다시 함께할 날을 더욱 귀하게 만듭니다.",
+          "나는 불안을 내려놓고, 우주가 두 사람에게 가장 좋은 재회의 순간을 열어줌을 믿습니다.",
+          "그리움의 밤이 깊어질수록 내 안의 사랑은 더욱 맑고 성숙하게 빛납니다.",
+          "상대방의 마음속에서도 나를 향한 따뜻한 기억과 보고 싶은 마음이 피어납니다.",
+          "나는 용서와 이해의 마음으로 과거의 무게를 모두 부드럽게 놓아줍니다.",
+          "우리 두 사람은 서로에게 가장 편안한 집이자 안식처로 다시 돌아옵니다.",
+          "예상치 못한 기분 좋은 우연이나 따뜻한 메시지가 나의 하루를 환하게 밝혀줍니다.",
+          "서로를 향한 진실한 마음은 어떤 거리와 시간도 뛰어넘어 결국 하나로 이어집니다.",
+          "고요한 이 밤, 그리운 마음이 평온한 확신으로 바뀌어 내 안에 자리 잡습니다."
+        ],
+        luck: [
+          "좋은 운과 기분 좋은 우연들이 매일 자연스럽게 나를 찾아옵니다.",
+          "나는 예상치 못한 행운과 따뜻한 선물을 기쁜 마음으로 맞이합니다.",
+          "기적은 멀리 있지 않고, 지금 이 평온한 숨결 속에서 이미 시작되었습니다.",
+          "나의 맑고 긍정적인 에너지가 좋은 사람들과 행운을 자석처럼 끌어당깁니다.",
+          "오늘도 나를 돕는 보이지 않는 손길과 기분 좋은 타이밍이 함께합니다.",
+          "내일은 오늘보다 조금 더 맑고, 기분 좋은 소식들이 나를 기다리고 있습니다.",
+          "내가 진심으로 바라는 일들은 가장 알맞은 타이밍에 아름답게 이루어집니다.",
+          "좋은 소식은 언제나 가장 예상치 못한 순간에 반갑게 찾아옵니다.",
+          "내 앞길은 안개가 걷히듯 서서히, 그리고 분명하게 밝아지고 있습니다.",
+          "작은 성취에도 기뻐할 줄 아는 나의 태도가 더 큰 행운을 이끌어냅니다.",
+          "나는 어떤 상황에서도 희망의 실마리를 찾아내는 맑은 눈을 가지고 있습니다.",
+          "내가 나를 믿어줄 때, 세상도 나를 향해 기꺼이 행운의 문을 열어줍니다.",
+          "오늘 하루 무사히 지나온 평범한 일상 속에 가장 큰 기적이 담겨 있습니다.",
+          "나는 감사할 이유를 찾을수록, 감사할 일들이 더 많이 생겨남을 압니다.",
+          "모든 문이 닫힌 것처럼 보일 때도, 나를 위한 더 큰 기회의 문이 열려 있습니다.",
+          "나는 행운이 머물고 싶어 하는 맑고 따뜻한 사람으로 매일 피어납니다.",
+          "기분 좋은 직감과 반가운 우연이 오늘 나의 발걸음을 가볍게 이끕니다.",
+          "세상은 늘 나의 편이며, 모든 일은 결국 나에게 가장 좋은 방향으로 풀립니다.",
+          "오늘 밤 내가 품은 소망에 528Hz 기적의 빛이 고요히 깃들고 있습니다.",
+          "나는 두려움 대신 기분 좋은 기대감으로 내일의 행운을 맞이합니다.",
+          "예기치 못한 작은 친절과 따뜻한 행운이 나의 하루를 환하게 밝혀줍니다.",
+          "나의 삶에는 내가 상상한 것보다 훨씬 더 놀랍고 아름다운 일들이 기다립니다.",
+          "나는 막혀 있던 흐름이 부드럽게 열리고 술술 풀려나가는 것을 느낍니다.",
+          "좋은 타이밍과 귀한 인연이 늘 나의 곁에 자연스럽게 머뭅니다.",
+          "오늘의 작은 감사가 내일의 커다란 기적을 불러오는 씨앗이 됩니다.",
+          "나는 있는 그대로 충분히 빛나며, 좋은 운이 따르는 사람입니다.",
+          "지나간 아쉬움은 더 큰 행운이 들어올 자리를 비워준 것뿐입니다.",
+          "내 안의 밝은 믿음이 현실 속에 기분 좋은 변화들을 만들어냅니다.",
+          "나는 기적 같은 우연들을 기쁘게 알아보고 감사히 받아들입니다.",
+          "이 밤의 평온 속에서 나는 온전히 빛나며, 나의 내일은 눈부시게 밝습니다."
+        ],
+        focus: [
+          "고요한 집중 속에서 나의 생각은 명료해지고, 창의적인 영감이 샘솟습니다.",
+          "불필요한 잡념은 부드럽게 사라지고, 지금 눈앞의 한 가지에 온전히 몰입합니다.",
+          "나의 머리는 맑고 차분하며, 복잡한 문제도 단순하고 명확하게 풀어냅니다.",
+          "지금 이 시간은 오직 나의 성장과 몰입을 위해 존재하는 고요한 성소입니다.",
+          "나는 서두르지 않으면서도 흔들림 없는 리듬으로 해야 할 일을 완성해 나갑니다.",
+          "40Hz의 선명한 파동이 나의 집중력을 부드럽고 깊게 깨워줍니다.",
+          "나는 내가 선택한 일들을 끝까지 해낼 수 있는 단단한 끈기와 에너지를 가졌습니다.",
+          "어려운 과제 앞에서도 나는 침착하게 가장 지혜로운 해답을 찾아냅니다.",
+          "나의 시선과 마음은 흩어지지 않고, 지금 이 순간의 흐름에 자연스럽게 머뭅니다.",
+          "한 걸음씩 차분히 나아가는 나의 집중이 결국 가장 뛰어난 결과를 만듭니다.",
+          "나는 외부의 소음에 흔들리지 않는 깊고 고요한 내면의 중심을 가지고 있습니다.",
+          "지금 내가 쏟는 이 맑은 집중의 시간이 나의 내일을 가장 단단하게 세워줍니다.",
+          "나는 배우고 이해하는 속도가 빠르며, 핵심을 정확하게 꿰뚫어 봅니다.",
+          "피로 대신 상쾌한 몰입감이 나의 생각과 손끝을 가볍게 이끕니다.",
+          "나는 완벽주의의 부담을 내려놓고, 지금 당장 할 수 있는 최선에 즐겁게 몰입합니다.",
+          "나의 직관과 논리가 조화롭게 어우러져 가장 멋진 아이디어를 이끌어냅니다.",
+          "나는 시간의 주인이며, 지금 이 한 시간을 가장 가치 있고 밀도 있게 사용합니다.",
+          "막막해 보이던 일도 차분히 들여다보면 금세 선명한 길이 열립니다.",
+          "나의 집중력은 날마다 더 깊어지고, 몰입하는 순간 자체가 즐거움이 됩니다.",
+          "나는 작은 방해 요소들을 가볍게 흘려보내고 다시 고요한 중심으로 돌아옵니다.",
+          "지금 이 순간 나의 뇌는 가장 맑고 유연하며, 최상의 컨디션으로 작동합니다.",
+          "나는 나만의 속도와 리듬을 신뢰하며, 묵묵히 목표를 향해 나아갑니다.",
+          "오늘의 성실한 몰입이 모여 내가 꿈꾸는 멋진 미래를 현실로 완성합니다.",
+          "나는 어떤 일을 시작하든 차분한 자신감과 명료한 시선으로 마주합니다.",
+          "내 안의 잠재력이 고요한 집중 속에서 하나씩 선명하게 깨어나고 있습니다.",
+          "나는 결과에 대한 불안 대신, 지금 이 과정의 몰입과 성취감을 온전히 누립니다.",
+          "나의 생각은 맑은 호수처럼 투명하고, 판단은 흔들림 없이 정확합니다.",
+          "나는 필요한 정보와 영감을 가장 알맞은 순간에 떠올릴 수 있습니다.",
+          "고요하지만 단단한 열정이 나의 작업을 끝까지 힘 있게 밀어줍니다.",
+          "깊은 몰입 속에서 시간은 부드럽게 흐르고, 나의 실력은 조용히 빛납니다."
+        ]
+      };
+
+      /* ======================================================================
+         3. 20 REALISTIC NIGHT/TWILIGHT CINEMAGRAPH BACKGROUNDS
+         ====================================================================== */
+      const SCENES = [
+        { id: 'forest', title: '노르웨이의 밤 숲길', subtitle: '안개와 반딧불', category: '자연·숲', effect: 'forest',
+          gradient: 'radial-gradient(circle at 35% 24%, #1a3843 0%, #091720 54%, #04080e 100%)',
+          photo: 'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'cabin', title: '설산 오두막 벽난로', subtitle: '따스한 불씨와 온기', category: '실내·도시', effect: 'fire',
+          gradient: 'radial-gradient(circle at 50% 68%, #472110 0%, #180d0a 52%, #06060a 100%)',
+          photo: 'https://images.unsplash.com/photo-1542718610-a1d656d1884c?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'lake', title: '안개 낀 중세의 호수', subtitle: '달빛 물결과 정적', category: '물·밤하늘', effect: 'lake',
+          gradient: 'radial-gradient(circle at 52% 28%, #1e3554 0%, #0b1628 54%, #050811 100%)',
+          photo: 'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'aurora', title: '북유럽 오로라 밤하늘', subtitle: '일렁이는 빛의 커튼', category: '물·밤하늘', effect: 'aurora',
+          gradient: 'radial-gradient(circle at 50% 24%, #11443e 0%, #141a38 52%, #040710 100%)',
+          photo: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'rain', title: '비 내리는 밤 창가', subtitle: '빗방울과 따뜻한 보케', category: '실내·도시', effect: 'rain',
+          gradient: 'radial-gradient(circle at 46% 38%, #2a2036 0%, #111624 54%, #050810 100%)',
+          photo: 'https://images.unsplash.com/photo-1515694346937-94d85e41e6f0?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'ocean', title: '달빛 아래 고요한 바다', subtitle: '은빛 수면과 별빛', category: '물·밤하늘', effect: 'ocean',
+          gradient: 'radial-gradient(circle at 50% 30%, #152e4f 0%, #091529 55%, #040812 100%)',
+          photo: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'snow', title: '눈 내리는 겨울 밤거리', subtitle: '흩날리는 눈과 가로등', category: '실내·도시', effect: 'snow',
+          gradient: 'radial-gradient(circle at 50% 42%, #2b3248 0%, #111626 55%, #060912 100%)',
+          photo: 'https://images.unsplash.com/photo-1483664852095-d6cc6870702d?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'desert', title: '별이 쏟아지는 사막의 밤', subtitle: '은하수와 별똥별', category: '물·밤하늘', effect: 'stars',
+          gradient: 'radial-gradient(circle at 50% 25%, #231e42 0%, #120f24 55%, #05060e 100%)',
+          photo: 'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'bamboo', title: '새벽 안개 낀 대나무 숲', subtitle: '고요한 안개와 숨결', category: '자연·숲', effect: 'fog',
+          gradient: 'radial-gradient(circle at 45% 32%, #193b32 0%, #0b1e1a 55%, #040a09 100%)',
+          photo: 'https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'tokyo', title: '비 오는 도쿄의 네온 골목', subtitle: '빗줄기와 네온 불빛', category: '실내·도시', effect: 'neon',
+          gradient: 'radial-gradient(circle at 50% 40%, #3a193f 0%, #12182b 55%, #060711 100%)',
+          photo: 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'library', title: '따스한 심야의 서재', subtitle: '스탠드 불빛과 먼지', category: '실내·도시', effect: 'dust',
+          gradient: 'radial-gradient(circle at 50% 45%, #3d2817 0%, #1b120b 55%, #080605 100%)',
+          photo: 'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'campfire', title: '가을 밤 캠프파이어', subtitle: '타오르는 장작과 불씨', category: '자연·숲', effect: 'fire',
+          gradient: 'radial-gradient(circle at 50% 72%, #4a2310 0%, #1c100a 54%, #070609 100%)',
+          photo: 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'clouds', title: '구름 위 노을빛 비행', subtitle: '황혼 구름과 별빛', category: '물·밤하늘', effect: 'clouds',
+          gradient: 'radial-gradient(circle at 50% 60%, #4b2a47 0%, #1d1a38 55%, #070914 100%)',
+          photo: 'https://images.unsplash.com/photo-1513002749550-c59d786b8e6c?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'sakura', title: '달빛 정원의 벚꽃비', subtitle: '흩날리는 꽃잎', category: '자연·숲', effect: 'petals',
+          gradient: 'radial-gradient(circle at 50% 35%, #3b223b 0%, #161224 55%, #070711 100%)',
+          photo: 'https://images.unsplash.com/photo-1522383225653-ed111181a951?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'onsen', title: '고요한 새벽의 온천', subtitle: '피어오르는 수증기', category: '물·밤하늘', effect: 'steam',
+          gradient: 'radial-gradient(circle at 50% 65%, #243740 0%, #111c24 55%, #050a0f 100%)',
+          photo: 'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'lighthouse', title: '폭풍 전야의 등대', subtitle: '회전하는 등대 불빛', category: '물·밤하늘', effect: 'beam',
+          gradient: 'radial-gradient(circle at 52% 35%, #1c2e42 0%, #0d1624 55%, #040810 100%)',
+          photo: 'https://images.unsplash.com/photo-1507501336603-6e31db2be093?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'lavender', title: '황혼의 라벤더 들판', subtitle: '보랏빛 노을과 반딧불', category: '자연·숲', effect: 'lavender',
+          gradient: 'radial-gradient(circle at 50% 45%, #37234d 0%, #18122b 55%, #060610 100%)',
+          photo: 'https://images.unsplash.com/photo-1499002238440-d264edd596ec?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'train', title: '심야의 기차 창밖 풍경', subtitle: '스쳐 가는 따뜻한 불빛', category: '실내·도시', effect: 'train',
+          gradient: 'radial-gradient(circle at 50% 48%, #26293d 0%, #101422 55%, #05070e 100%)',
+          photo: 'https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'dawn', title: '이슬 맺힌 새벽 숲', subtitle: '부드러운 새벽 빛줄기', category: '자연·숲', effect: 'sunbeams',
+          gradient: 'radial-gradient(circle at 35% 22%, #293d35 0%, #111e1b 55%, #050a09 100%)',
+          photo: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1920&q=85' },
+        { id: 'nebula', title: '깊은 밤의 우주 성운', subtitle: '별먼지와 은하수', category: '물·밤하늘', effect: 'nebula',
+          gradient: 'radial-gradient(circle at 50% 40%, #2c1a4d 0%, #0f132e 55%, #04050c 100%)',
+          photo: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1920&q=85' }
+      ];
+
+      const SCENE_MAP = {};
+      SCENES.forEach(s => { SCENE_MAP[s.id] = s; });
+
+      const SOLFEGGIO_LIST = [174, 285, 396, 417, 432, 528, 639, 741, 852, 888, 963];
+      const TIMER_STEPS = [0, 15, 30, 60, 90];
+
+      function formatBeatLabel(beat) {
+        if (!beat || beat <= 0) return '끄기';
+        if (beat <= 4) return `델타 ${beat}Hz`;
+        if (beat <= 7.5) return `세타 ${beat}Hz`;
+        if (beat <= 13) return `알파 ${beat}Hz`;
+        if (beat <= 30) return `베타 ${beat}Hz`;
+        return `감마 ${beat}Hz`;
+      }
+
+      const PRESETS = {
+        sleep:   { emoji: '🌙', name: '깊은 수면', hz: 432, beat: 2.5, scene: 'forest',  rain: 0.08, fire: 0.0,  wave: 0.56, white: 0.0,  theme: 'sleep' },
+        wealth:  { emoji: '💰', name: '재물운',    hz: 888, beat: 6,   scene: 'cabin',   rain: 0.0,  fire: 0.54, wave: 0.0,  white: 0.0,  theme: 'wealth' },
+        love:    { emoji: '💗', name: '애정운',    hz: 639, beat: 8,   scene: 'rain',    rain: 0.50, fire: 0.08, wave: 0.0,  white: 0.0,  theme: 'love' },
+        reunion: { emoji: '💌', name: '재회운',    hz: 528, beat: 5.5, scene: 'lake',    rain: 0.48, fire: 0.0,  wave: 0.12, white: 0.0,  theme: 'reunion' },
+        luck:    { emoji: '🍀', name: '행운·기적', hz: 528, beat: 10,  scene: 'aurora',  rain: 0.10, fire: 0.0,  wave: 0.0,  white: 0.34, theme: 'luck' },
+        focus:   { emoji: '🎯', name: '초집중',    hz: 432, beat: 40,  scene: 'library', rain: 0.42, fire: 0.0,  wave: 0.0,  white: 0.12, theme: 'focus' }
+      };
+
+      const state = {
+        isPlaying: false,
+        preset: 'sleep',
+        modeName: '깊은 수면',
+        activeTheme: 'sleep',
+        scene: 'forest',
+        sceneCat: '전체',
+        customPhotoData: null,
+        hz: 432,
+        beat: 2.5,
+        masterVol: 0.72,
+        rainVol: 0.08,
+        fireVol: 0.0,
+        waveVol: 0.56,
+        whiteVol: 0.0,
+        timerStepIdx: 0,
+        timerEndTime: 0,
+        timerFading: false
+      };
+
+      /* ======================================================================
+         4. PER-THEME NON-REPEATING FISHER-YATES SHUFFLE BAGS
+         ====================================================================== */
+      const themeDecks = {};
+      const lastThemeQuote = {};
+
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const t = copy[i]; copy[i] = copy[j]; copy[j] = t;
+        }
+        return copy;
+      }
+
+      function refillThemeDeck(themeKey) {
+        const pool = AFFIRMATION_THEMES[themeKey] || AFFIRMATION_THEMES.sleep;
+        const deck = shuffleArray(pool.map((_, i) => i));
+        const lastIdx = lastThemeQuote[themeKey];
+        if (typeof lastIdx === 'number' && deck.length > 1 && deck[deck.length - 1] === lastIdx) {
+          const swap = deck.length - 2;
+          const t = deck[deck.length - 1]; deck[deck.length - 1] = deck[swap]; deck[swap] = t;
+        }
+        themeDecks[themeKey] = deck;
+      }
+
+      function drawNextAffirmation(animate) {
+        const themeKey = AFFIRMATION_THEMES[state.activeTheme] ? state.activeTheme : 'sleep';
+        const pool = AFFIRMATION_THEMES[themeKey];
+        if (!themeDecks[themeKey] || themeDecks[themeKey].length === 0) {
+          refillThemeDeck(themeKey);
+        }
+        const idx = themeDecks[themeKey].pop();
+        lastThemeQuote[themeKey] = idx;
+        const text = pool[idx];
+
+        const qEl = document.getElementById('affirmationQuote');
+        if (!qEl) return;
+        if (!animate) {
+          qEl.textContent = text;
+          return;
+        }
+        qEl.classList.add('fading');
+        setTimeout(() => {
+          qEl.textContent = text;
+          qEl.classList.remove('fading');
+        }, 280);
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      /* ======================================================================
+         5. BACKGROUND AUDIO KEEP-ALIVE (1s Silent PCM WAV) & MEDIASESSION API
+         ====================================================================== */
+      let keepAliveReady = false;
+      let artworkDataUrl = null;
+
+      function createSilentWavUrl() {
+        try {
+          const sampleRate = 8000;
+          const numSamples = sampleRate;
+          const buffer = new ArrayBuffer(44 + numSamples);
+          const view = new DataView(buffer);
+          const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+          writeStr(0, 'RIFF');
+          view.setUint32(4, 36 + numSamples, true);
+          writeStr(8, 'WAVE');
+          writeStr(12, 'fmt ');
+          view.setUint32(16, 16, true);
+          view.setUint16(20, 1, true);
+          view.setUint16(22, 1, true);
+          view.setUint32(24, sampleRate, true);
+          view.setUint32(28, sampleRate, true);
+          view.setUint16(32, 1, true);
+          view.setUint16(34, 8, true);
+          writeStr(36, 'data');
+          view.setUint32(40, numSamples, true);
+          for (let i = 0; i < numSamples; i++) view.setUint8(44 + i, 128);
+          return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+        } catch (e) { return null; }
+      }
+
+      function generateMediaArtwork() {
+        if (artworkDataUrl) return artworkDataUrl;
+        try {
+          const c = document.createElement('canvas');
+          c.width = 512; c.height = 512;
+          const g = c.getContext('2d');
+          const bg = g.createRadialGradient(256, 210, 20, 256, 256, 320);
+          bg.addColorStop(0, '#243a54'); bg.addColorStop(1, '#080c14');
+          g.fillStyle = bg; g.fillRect(0, 0, 512, 512);
+          g.strokeStyle = 'rgba(232, 199, 139, 0.8)'; g.lineWidth = 10;
+          g.beginPath(); g.arc(256, 256, 148, 0, Math.PI * 2); g.stroke();
+          g.strokeStyle = 'rgba(124, 232, 200, 0.55)'; g.lineWidth = 6;
+          g.beginPath(); g.arc(256, 256, 102, 0, Math.PI * 2); g.stroke();
+          g.fillStyle = '#f7f3eb'; g.font = 'bold 64px Georgia, serif';
+          g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText('AURA Hz', 256, 256);
+          artworkDataUrl = c.toDataURL('image/png');
+          return artworkDataUrl;
+        } catch (e) { return null; }
+      }
+
+      function syncKeepAliveAndMediaSession() {
+        try {
+          const el = document.getElementById('keepAliveAudio');
+          if (el) {
+            if (!keepAliveReady) {
+              const url = createSilentWavUrl();
+              if (url) { el.src = url; keepAliveReady = true; }
+            }
+            if (state.isPlaying) {
+              const p = el.play();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            } else {
+              el.pause();
+            }
+          }
+        } catch (e) {}
+
+        try {
+          if ('mediaSession' in navigator) {
+            const sceneTitle = state.scene === 'custom' ? '내 사진 배경' : ((SCENE_MAP[state.scene] && SCENE_MAP[state.scene].title) || '밤 풍경');
+            const art = generateMediaArtwork();
+            navigator.mediaSession.metadata = new MediaMetadata({
+              title: `${state.hz}Hz · ${state.modeName}`,
+              artist: `AURA Hz · ${sceneTitle}`,
+              album: '힐링 & 운세 주파수',
+              artwork: art ? [{ src: art, sizes: '512x512', type: 'image/png' }] : []
+            });
+            navigator.mediaSession.playbackState = state.isPlaying ? 'playing' : 'paused';
+            navigator.mediaSession.setActionHandler('play', () => togglePlay(true));
+            navigator.mediaSession.setActionHandler('pause', () => togglePlay(false));
+            navigator.mediaSession.setActionHandler('stop', () => togglePlay(false));
+          }
+        } catch (e) {}
+      }
+
+      /* ======================================================================
+         6. WEB AUDIO API ENGINE (Harmonized Binaural + Warm Pad + 4 Ambients)
+         ====================================================================== */
+      let audioCtx = null;
+      let masterGain = null, toneGain = null, binGain = null;
+      let oscMain = null, oscSub = null, oscFifth = null;
+      let oscL = null, oscR = null;
+      let rainGain = null, fireGain = null, waveGain = null, whiteGain = null;
+
+      function getHarmonizedCarrier(mainHz) {
+        let c = Number(mainHz) || 432;
+        while (c > 280) c /= 2;
+        while (c < 110) c *= 2;
+        return Math.round(c * 100) / 100;
+      }
+
+      function createNoiseBuffer(ctxObj, type) {
+        const len = ctxObj.sampleRate * 3;
+        const buf = ctxObj.createBuffer(1, len, ctxObj.sampleRate);
+        const data = buf.getChannelData(0);
+
+        if (type === 'white') {
+          for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * 0.25;
+        } else if (type === 'pink') {
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < len; i++) {
+            const w = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + w * 0.0555179;
+            b1 = 0.99332 * b1 + w * 0.0750759;
+            b2 = 0.96900 * b2 + w * 0.1538520;
+            b3 = 0.86650 * b3 + w * 0.3104856;
+            b4 = 0.55000 * b4 + w * 0.5329522;
+            b5 = -0.7616 * b5 - w * 0.0168980;
+            data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.045;
+            b6 = w * 0.115926;
+          }
+        } else if (type === 'brown') {
+          let last = 0;
+          for (let i = 0; i < len; i++) {
+            const w = Math.random() * 2 - 1;
+            data[i] = (last + 0.02 * w) / 1.02;
+            last = data[i];
+            data[i] *= 2.4;
+          }
+        } else if (type === 'fire') {
+          let last = 0;
+          for (let i = 0; i < len; i++) {
+            const w = Math.random() * 2 - 1;
+            last = (last + 0.03 * w) / 1.03;
+            const crackle = Math.random() < 0.0014 ? (Math.random() * 2 - 1) * 0.85 : 0;
+            data[i] = last * 1.9 + crackle;
+          }
+        }
+        return buf;
+      }
+
+      function initAudio() {
+        if (audioCtx) return true;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) { showToast('이 브라우저는 오디오 합성을 지원하지 않습니다.'); return false; }
+          audioCtx = new AC();
+          const now = audioCtx.currentTime;
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(0.0001, now);
+          masterGain.connect(audioCtx.destination);
+
+          toneGain = audioCtx.createGain();
+          toneGain.gain.setValueAtTime(0.22, now);
+
+          const padBus = audioCtx.createGain();
+          const lp = audioCtx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(1100, now);
+
+          const lfo = audioCtx.createOscillator();
+          const lfoGain = audioCtx.createGain();
+          lfo.frequency.setValueAtTime(0.08, now);
+          lfoGain.gain.setValueAtTime(0.055, now);
+          lfo.connect(lfoGain);
+          lfoGain.connect(toneGain.gain);
+          lfo.start(now);
+
+          oscMain = audioCtx.createOscillator();
+          oscSub = audioCtx.createOscillator();
+          oscFifth = audioCtx.createOscillator();
+          oscMain.type = 'sine';
+          oscSub.type = 'sine';
+          oscFifth.type = 'triangle';
+
+          const subG = audioCtx.createGain(); subG.gain.setValueAtTime(0.28, now);
+          const fifthG = audioCtx.createGain(); fifthG.gain.setValueAtTime(0.055, now);
+
+          oscMain.connect(padBus);
+          oscSub.connect(subG); subG.connect(padBus);
+          oscFifth.connect(fifthG); fifthG.connect(padBus);
+
+          padBus.connect(lp);
+          lp.connect(toneGain);
+          toneGain.connect(masterGain);
+
+          oscMain.start(now);
+          oscSub.start(now);
+          oscFifth.start(now);
+
+          binGain = audioCtx.createGain();
+          binGain.gain.setValueAtTime(0.0001, now);
+          oscL = audioCtx.createOscillator();
+          oscR = audioCtx.createOscillator();
+          oscL.type = 'sine';
+          oscR.type = 'sine';
+
+          if (typeof audioCtx.createStereoPanner === 'function') {
+            const pL = audioCtx.createStereoPanner(); pL.pan.setValueAtTime(-1, now);
+            const pR = audioCtx.createStereoPanner(); pR.pan.setValueAtTime(1, now);
+            oscL.connect(pL); pL.connect(binGain);
+            oscR.connect(pR); pR.connect(binGain);
+          } else {
+            oscL.connect(binGain);
+            oscR.connect(binGain);
+          }
+          binGain.connect(masterGain);
+          oscL.start(now);
+          oscR.start(now);
+
+          const attachAmbient = (type, filterType, freq, targetGain) => {
+            const src = audioCtx.createBufferSource();
+            src.buffer = createNoiseBuffer(audioCtx, type);
+            src.loop = true;
+            const flt = audioCtx.createBiquadFilter();
+            flt.type = filterType;
+            flt.frequency.setValueAtTime(freq, now);
+            src.connect(flt);
+            flt.connect(targetGain);
+            targetGain.connect(masterGain);
+            src.start(now);
+          };
+
+          rainGain = audioCtx.createGain();
+          attachAmbient('pink', 'bandpass', 900, rainGain);
+
+          fireGain = audioCtx.createGain();
+          attachAmbient('fire', 'lowpass', 1350, fireGain);
+
+          waveGain = audioCtx.createGain();
+          const wLfo = audioCtx.createOscillator();
+          const wLfoG = audioCtx.createGain();
+          wLfo.frequency.setValueAtTime(0.13, now);
+          wLfoG.gain.setValueAtTime(0.09, now);
+          wLfo.connect(wLfoG);
+          wLfoG.connect(waveGain.gain);
+          wLfo.start(now);
+          attachAmbient('brown', 'lowpass', 360, waveGain);
+
+          whiteGain = audioCtx.createGain();
+          attachAmbient('white', 'lowpass', 1500, whiteGain);
+
+          syncAudio(0.08);
+          return true;
+        } catch (e) {
+          showToast('오디오 초기화에 실패했습니다.');
+          return false;
+        }
+      }
+
+      function syncAudio(tc = 0.12) {
+        if (!audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          if (!state.timerFading) {
+            masterGain.gain.setTargetAtTime(state.isPlaying ? Math.max(0.0001, state.masterVol) : 0.0001, now, tc);
+          }
+          oscMain.frequency.setTargetAtTime(state.hz, now, tc);
+          oscSub.frequency.setTargetAtTime(state.hz * 0.5, now, tc);
+          oscFifth.frequency.setTargetAtTime(state.hz * 1.5, now, tc);
+
+          const carrier = getHarmonizedCarrier(state.hz);
+          oscL.frequency.setTargetAtTime(Math.max(40, carrier - state.beat / 2), now, tc);
+          oscR.frequency.setTargetAtTime(carrier + state.beat / 2, now, tc);
+          binGain.gain.setTargetAtTime(state.beat > 0 ? 0.065 : 0.0001, now, tc);
+
+          rainGain.gain.setTargetAtTime(state.rainVol * 0.52, now, tc);
+          fireGain.gain.setTargetAtTime(state.fireVol * 0.52, now, tc);
+          waveGain.gain.setTargetAtTime(state.waveVol * 0.45, now, tc);
+          whiteGain.gain.setTargetAtTime(state.whiteVol * 0.24, now, tc);
+        } catch (e) {}
+      }
+
+      function togglePlay(force) {
+        const next = typeof force === 'boolean' ? force : !state.isPlaying;
+        state.timerFading = false;
+        if (next) {
+          if (!initAudio()) return;
+          try { if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {}
+          state.isPlaying = true;
+          syncAudio(0.18);
+        } else {
+          state.isPlaying = false;
+          syncAudio(0.14);
+        }
+        syncKeepAliveAndMediaSession();
+        updateUI();
+      }
+
+      /* ======================================================================
+         7. ACCURATE DATE.NOW() SLEEP TIMER (CYCLE: 끄기/15/30/60/90분)
+         ====================================================================== */
+      let sleepInterval = null;
+
+      function updateTimerButtonText() {
+        const btn = document.getElementById('timerCycleBtn');
+        if (!btn) return;
+        if (!state.timerEndTime) {
+          btn.textContent = '⏱ 끄기';
+          btn.classList.remove('active');
+          return;
+        }
+        const remainingSec = Math.ceil(Math.max(0, state.timerEndTime - Date.now()) / 1000);
+        const m = String(Math.floor(remainingSec / 60)).padStart(2, '0');
+        const s = String(remainingSec % 60).padStart(2, '0');
+        btn.textContent = `⏱ ${m}:${s}`;
+        btn.classList.add('active');
+      }
+
+      function checkSleepTimer() {
+        if (!state.timerEndTime) { updateTimerButtonText(); return; }
+        const remainingMs = Math.max(0, state.timerEndTime - Date.now());
+
+        if (remainingMs <= 5000 && remainingMs > 0 && state.isPlaying && !state.timerFading && audioCtx) {
+          state.timerFading = true;
+          try {
+            const now = audioCtx.currentTime;
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setValueAtTime(masterGain.gain.value, now);
+            masterGain.gain.linearRampToValueAtTime(0.0001, now + remainingMs / 1000);
+          } catch (e) {}
+        }
+
+        if (remainingMs <= 0) {
+          clearInterval(sleepInterval);
+          sleepInterval = null;
+          state.timerStepIdx = 0;
+          state.timerEndTime = 0;
+          state.timerFading = false;
+          state.isPlaying = false;
+          syncAudio(0.08);
+          syncKeepAliveAndMediaSession();
+          updateTimerButtonText();
+          updateUI();
+          showToast('수면 타이머가 종료되었습니다 🌙');
+          return;
+        }
+        updateTimerButtonText();
+      }
+
+      function cycleSleepTimer() {
+        state.timerStepIdx = (state.timerStepIdx + 1) % TIMER_STEPS.length;
+        const min = TIMER_STEPS[state.timerStepIdx];
+        clearInterval(sleepInterval);
+        sleepInterval = null;
+        state.timerFading = false;
+        if (min > 0) {
+          state.timerEndTime = Date.now() + min * 60000;
+          sleepInterval = setInterval(checkSleepTimer, 500);
+          checkSleepTimer();
+          showToast(`${min}분 수면 타이머 시작`);
+        } else {
+          state.timerEndTime = 0;
+          if (state.isPlaying) syncAudio(0.15);
+          updateTimerButtonText();
+          showToast('수면 타이머 해제');
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          checkSleepTimer();
+          if (state.isPlaying && audioCtx) {
+            try { if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {}
+          }
+        }
+      });
+
+      setInterval(() => {
+        if (state.isPlaying && document.visibilityState === 'visible') drawNextAffirmation(true);
+      }, 20000);
+
+      /* ======================================================================
+         8. PHOTOREALISTIC BACKDROP & 60FPS ATMOSPHERIC CANVAS
+         ====================================================================== */
+      let activePhotoSlot = 'A';
+
+      function applyScene(sceneId) {
+        const gradEl = document.getElementById('sceneGradient');
+        const imgA = document.getElementById('photoA');
+        const imgB = document.getElementById('photoB');
+        if (!gradEl || !imgA || !imgB) return;
+
+        const nextImg = activePhotoSlot === 'A' ? imgB : imgA;
+        const prevImg = activePhotoSlot === 'A' ? imgA : imgB;
+
+        const isCustom = sceneId === 'custom';
+        const cfg = isCustom
+          ? { gradient: 'radial-gradient(circle at 50% 45%, #192233 0%, #050811 100%)', photo: state.customPhotoData }
+          : (SCENE_MAP[sceneId] || SCENES[0]);
+        gradEl.style.background = cfg.gradient;
+
+        if (!cfg.photo) { prevImg.classList.remove('visible'); return; }
+
+        const loader = new Image();
+        loader.onload = () => {
+          nextImg.src = cfg.photo;
+          nextImg.classList.add('visible');
+          prevImg.classList.remove('visible');
+          activePhotoSlot = activePhotoSlot === 'A' ? 'B' : 'A';
+        };
+        loader.onerror = () => { prevImg.classList.remove('visible'); };
+        loader.src = cfg.photo;
+      }
+
+      let canvas, ctx, cW = 1280, cH = 720, animT = 0;
+      const fx = {
+        fireflies: Array.from({ length: 28 }, () => ({ x: Math.random(), y: 0.15 + Math.random() * 0.75, vx: (Math.random() - 0.5) * 0.00018, vy: (Math.random() - 0.5) * 0.00014, r: 1.6 + Math.random() * 2.6, p: Math.random() * 6.28 })),
+        embers: Array.from({ length: 36 }, () => ({ x: 0.24 + Math.random() * 0.52, y: Math.random(), vy: 0.001 + Math.random() * 0.002, r: 1.1 + Math.random() * 2.2, p: Math.random() * 6.28 })),
+        stars: Array.from({ length: 85 }, () => ({ x: Math.random(), y: Math.random() * 0.65, r: 0.6 + Math.random() * 1.3, p: Math.random() * 6.28 })),
+        rain: Array.from({ length: 52 }, () => ({ x: Math.random(), y: Math.random(), vy: 0.0022 + Math.random() * 0.0042, r: 1.2 + Math.random() * 2, w: Math.random() * 6.28 })),
+        bokeh: Array.from({ length: 16 }, () => ({ x: Math.random(), y: 0.2 + Math.random() * 0.7, r: 22 + Math.random() * 44, col: Math.random() > 0.35 ? '255, 204, 132' : '165, 208, 255', p: Math.random() * 6.28 })),
+        snow: Array.from({ length: 62 }, () => ({ x: Math.random(), y: Math.random(), vy: 0.0008 + Math.random() * 0.0018, r: 1.2 + Math.random() * 2.4, p: Math.random() * 6.28 })),
+        petals: Array.from({ length: 32 }, () => ({ x: Math.random(), y: Math.random(), vx: -0.0005 - Math.random() * 0.0007, vy: 0.0008 + Math.random() * 0.0014, r: 3.5 + Math.random() * 4.5, a: Math.random() * 6.28, s: 0.01 + Math.random() * 0.02 })),
+        streaks: Array.from({ length: 16 }, () => ({ x: Math.random(), y: 0.2 + Math.random() * 0.6, vx: 0.009 + Math.random() * 0.014, len: 50 + Math.random() * 110, col: Math.random() > 0.4 ? '255, 208, 138' : '150, 205, 255' })),
+        shooter: { x: 0.2, y: 0.15, vx: 0.012, vy: 0.005, life: 0, next: 4 }
+      };
+
+      function resizeCanvas() {
+        try {
+          if (!canvas || !ctx) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          cW = window.innerWidth; cH = window.innerHeight;
+          canvas.width = cW * dpr; canvas.height = cH * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        } catch (e) {}
+      }
+
+      function renderAtmosphere() {
+        try {
+          if (!ctx) return;
+          animT += 0.016;
+          const breath = state.isPlaying ? (0.5 + 0.5 * Math.sin(animT * 0.72)) : 0.22;
+          ctx.clearRect(0, 0, cW, cH);
+          const sc = SCENE_MAP[state.scene];
+          const eff = sc ? sc.effect : 'forest';
+
+          if (eff === 'forest' || eff === 'lavender') {
+            for (let m = 0; m < 3; m++) {
+              const mx = ((animT * 12 + m * cW * 0.42) % (cW * 1.4)) - cW * 0.2;
+              const my = cH * (0.68 + (m % 2) * 0.1);
+              const mg = ctx.createRadialGradient(mx, my, 10, mx, my, cW * 0.32);
+              mg.addColorStop(0, eff === 'lavender' ? 'rgba(196, 154, 245, 0.12)' : 'rgba(200, 228, 236, 0.10)');
+              mg.addColorStop(1, 'rgba(200, 228, 236, 0)');
+              ctx.fillStyle = mg; ctx.fillRect(0, cH * 0.4, cW, cH * 0.6);
+            }
+            for (const f of fx.fireflies) {
+              f.x = (f.x + f.vx + 1) % 1;
+              f.y = 0.15 + ((f.y - 0.15 + f.vy + 0.75) % 0.75);
+              const a = 0.16 + 0.52 * (0.5 + 0.5 * Math.sin(animT * 1.35 + f.p));
+              const x = f.x * cW, y = f.y * cH;
+              const rg = ctx.createRadialGradient(x, y, 0, x, y, f.r * 5);
+              rg.addColorStop(0, `rgba(255, 226, 154, ${a})`); rg.addColorStop(1, 'rgba(255, 226, 154, 0)');
+              ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y, f.r * 5, 0, Math.PI * 2); ctx.fill();
+            }
+          } else if (eff === 'fire') {
+            const flick = Math.sin(animT * 5.8) * 0.035 + Math.sin(animT * 10.2) * 0.02 + breath * 0.05;
+            const pulse = ctx.createRadialGradient(cW * 0.5, cH * 0.88, 20, cW * 0.5, cH * 0.84, Math.max(cW, cH) * 0.65);
+            pulse.addColorStop(0, `rgba(255, 146, 54, ${0.24 + flick})`);
+            pulse.addColorStop(0.48, `rgba(218, 86, 26, ${0.10 + flick * 0.35})`);
+            pulse.addColorStop(1, 'rgba(255, 146, 54, 0)');
+            ctx.fillStyle = pulse; ctx.fillRect(0, 0, cW, cH);
+            for (const e of fx.embers) {
+              e.y -= e.vy;
+              if (e.y < 0.08) { e.y = 1.02; e.x = 0.24 + Math.random() * 0.52; }
+              const ex = e.x * cW + Math.sin(animT * 2.0 + e.p) * 18, ey = e.y * cH;
+              const a = Math.min(1, e.y) * (0.4 + 0.45 * Math.sin(animT * 3.5 + e.p));
+              const eg = ctx.createRadialGradient(ex, ey, 0, ex, ey, e.r * 3.4);
+              eg.addColorStop(0, `rgba(255, 220, 146, ${a})`); eg.addColorStop(0.55, `rgba(249, 115, 22, ${a * 0.55})`); eg.addColorStop(1, 'rgba(249, 115, 22, 0)');
+              ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(ex, ey, e.r * 3.4, 0, Math.PI * 2); ctx.fill();
+            }
+          } else if (eff === 'lake' || eff === 'ocean') {
+            if (eff === 'ocean') {
+              for (const s of fx.stars) {
+                const a = 0.1 + 0.45 * (0.5 + 0.5 * Math.sin(animT * 1.1 + s.p));
+                ctx.fillStyle = `rgba(235, 245, 255, ${a})`;
+                ctx.beginPath(); ctx.arc(s.x * cW, s.y * cH * 0.7, s.r, 0, Math.PI * 2); ctx.fill();
+              }
+            }
+            for (let i = 0; i < 24; i++) {
+              const ry = cH * 0.58 + (i / 24) * (cH * 0.4);
+              const rw = (34 + i * 4.2) * (0.7 + 0.3 * Math.sin(animT * 1.4 + i));
+              const rx = cW * 0.5 + Math.sin(animT * 0.7 + i * 1.1) * (cW * 0.22);
+              const a = 0.04 + 0.09 * (0.5 + 0.5 * Math.sin(animT * 1.9 + i));
+              ctx.fillStyle = `rgba(232, 242, 255, ${a})`;
+              ctx.fillRect(rx - rw / 2, ry, rw, 1.6);
+            }
+          } else if (eff === 'aurora') {
+            for (const s of fx.stars) {
+              const a = 0.14 + 0.62 * (0.5 + 0.5 * Math.sin(animT * 1.3 + s.p));
+              ctx.fillStyle = `rgba(240, 248, 255, ${a})`;
+              ctx.beginPath(); ctx.arc(s.x * cW, s.y * cH, s.r, 0, Math.PI * 2); ctx.fill();
+            }
+            const ribbons = [
+              { y: cH * 0.25, amp: 34, f: 0.0024, sp: 0.35, c1: 'rgba(16, 185, 129, 0.17)', c2: 'rgba(56, 189, 248, 0.07)' },
+              { y: cH * 0.34, amp: 40, f: 0.0019, sp: -0.28, c1: 'rgba(139, 92, 246, 0.14)', c2: 'rgba(45, 212, 191, 0.09)' }
+            ];
+            for (const rb of ribbons) {
+              const g = ctx.createLinearGradient(0, rb.y - 95, 0, rb.y + 85);
+              g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.45, rb.c1);
+              g.addColorStop(0.75, rb.c2); g.addColorStop(1, 'rgba(0,0,0,0)');
+              ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, rb.y + 85);
+              for (let x = 0; x <= cW; x += 28) ctx.lineTo(x, rb.y + Math.sin(x * rb.f + animT * rb.sp) * rb.amp - (32 + breath * 14));
+              for (let x = cW; x >= 0; x -= 28) ctx.lineTo(x, rb.y + Math.sin(x * rb.f + animT * rb.sp) * rb.amp + 80);
+              ctx.closePath(); ctx.fill();
+            }
+          } else if (eff === 'rain' || eff === 'neon') {
+            for (const b of fx.bokeh) {
+              const a = 0.045 + 0.05 * (0.5 + 0.5 * Math.sin(animT * 0.8 + b.p)) + breath * 0.02;
+              const bx = b.x * cW, by = b.y * cH;
+              const col = eff === 'neon' ? (b.p > 3.1 ? '244, 114, 182' : '56, 189, 248') : b.col;
+              const bg = ctx.createRadialGradient(bx, by, b.r * 0.1, bx, by, b.r);
+              bg.addColorStop(0, `rgba(${col}, ${a})`); bg.addColorStop(1, `rgba(${col}, 0)`);
+              ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(bx, by, b.r, 0, Math.PI * 2); ctx.fill();
+            }
+            for (const d of fx.rain) {
+              d.y += d.vy * (eff === 'neon' ? 1.8 : 0.85);
+              if (d.y > 1.04) { d.y = -0.04; d.x = Math.random(); }
+              const dx = d.x * cW + (eff === 'neon' ? -d.y * 24 : Math.sin(d.y * 18 + d.w) * 1.4);
+              const dy = d.y * cH;
+              ctx.strokeStyle = eff === 'neon' ? 'rgba(216, 180, 254, 0.2)' : 'rgba(210, 228, 248, 0.14)';
+              ctx.lineWidth = d.r * 0.55;
+              ctx.beginPath(); ctx.moveTo(dx + (eff === 'neon' ? 6 : 0), dy - d.r * 12); ctx.lineTo(dx, dy); ctx.stroke();
+            }
+          } else if (eff === 'snow') {
+            for (const s of fx.snow) {
+              s.y += s.vy;
+              if (s.y > 1.04) { s.y = -0.04; s.x = Math.random(); }
+              const sx = (s.x * cW + Math.sin(animT * 0.9 + s.p) * 20 + cW) % cW, sy = s.y * cH;
+              const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, s.r * 2.2);
+              sg.addColorStop(0, 'rgba(245, 250, 255, 0.72)'); sg.addColorStop(1, 'rgba(245, 250, 255, 0)');
+              ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, s.r * 2.2, 0, Math.PI * 2); ctx.fill();
+            }
+          } else if (eff === 'stars' || eff === 'nebula') {
+            for (const s of fx.stars) {
+              const a = 0.15 + 0.72 * (0.5 + 0.5 * Math.sin(animT * 1.6 + s.p));
+              ctx.fillStyle = eff === 'nebula' && s.p > 4 ? `rgba(192, 132, 252, ${a})` : `rgba(245, 248, 255, ${a})`;
+              ctx.beginPath(); ctx.arc(s.x * cW, s.y * cH * 1.5, s.r, 0, Math.PI * 2); ctx.fill();
+            }
+            if (eff === 'stars') {
+              fx.shooter.next -= 0.016;
+              if (fx.shooter.next <= 0 && fx.shooter.life <= 0) {
+                fx.shooter.x = 0.1 + Math.random() * 0.5; fx.shooter.y = 0.08 + Math.random() * 0.25;
+                fx.shooter.life = 1; fx.shooter.next = 5 + Math.random() * 6;
+              }
+              if (fx.shooter.life > 0) {
+                fx.shooter.x += fx.shooter.vx; fx.shooter.y += fx.shooter.vy; fx.shooter.life -= 0.025;
+                const sx = fx.shooter.x * cW, sy = fx.shooter.y * cH;
+                const g = ctx.createLinearGradient(sx, sy, sx - 90, sy - 36);
+                g.addColorStop(0, `rgba(255, 250, 230, ${fx.shooter.life})`); g.addColorStop(1, 'rgba(255, 250, 230, 0)');
+                ctx.strokeStyle = g; ctx.lineWidth = 1.6;
+                ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - 90, sy - 36); ctx.stroke();
+              }
+            }
+          } else if (eff === 'petals') {
+            for (const p of fx.petals) {
+              p.x += p.vx + Math.sin(animT + p.a) * 0.0003; p.y += p.vy; p.a += p.s;
+              if (p.y > 1.05 || p.x < -0.05) { p.y = -0.04; p.x = 0.2 + Math.random() * 0.9; }
+              ctx.save(); ctx.translate(p.x * cW, p.y * cH); ctx.rotate(p.a);
+              ctx.fillStyle = 'rgba(255, 205, 220, 0.45)';
+              ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * 0.52, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.restore();
+            }
+          } else if (eff === 'fog' || eff === 'steam' || eff === 'clouds') {
+            const isSteam = eff === 'steam';
+            for (let i = 0; i < 4; i++) {
+              const cx = isSteam ? cW * (0.2 + i * 0.2) + Math.sin(animT * 0.4 + i) * 35 : ((animT * 10 + i * cW * 0.35) % (cW * 1.4)) - cW * 0.2;
+              const cy = isSteam ? cH * (0.9 - ((animT * 0.06 + i * 0.25) % 0.65)) : cH * (0.45 + (i % 2) * 0.22);
+              const g = ctx.createRadialGradient(cx, cy, 12, cx, cy, cW * 0.28);
+              const col = eff === 'clouds' ? '255, 198, 168' : '220, 238, 242';
+              g.addColorStop(0, `rgba(${col}, ${0.11 + breath * 0.04})`); g.addColorStop(1, `rgba(${col}, 0)`);
+              ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, cW * 0.28, 0, Math.PI * 2); ctx.fill();
+            }
+          } else if (eff === 'beam') {
+            const angle = -0.35 + Math.sin(animT * 0.35) * 0.45;
+            ctx.save(); ctx.translate(cW * 0.5, cH * 0.38); ctx.rotate(angle);
+            const g = ctx.createLinearGradient(0, 0, cW * 0.7, 0);
+            g.addColorStop(0, `rgba(255, 236, 179, ${0.24 + breath * 0.08})`); g.addColorStop(1, 'rgba(255, 236, 179, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(cW * 0.7, -110); ctx.lineTo(cW * 0.7, 110); ctx.lineTo(0, 6); ctx.closePath(); ctx.fill();
+            ctx.restore();
+          } else if (eff === 'train') {
+            for (const st of fx.streaks) {
+              st.x -= st.vx;
+              if (st.x < -0.2) { st.x = 1.2; st.y = 0.2 + Math.random() * 0.6; }
+              const sx = st.x * cW, sy = st.y * cH;
+              const g = ctx.createLinearGradient(sx, sy, sx + st.len, sy);
+              g.addColorStop(0, `rgba(${st.col}, 0.28)`); g.addColorStop(1, `rgba(${st.col}, 0)`);
+              ctx.strokeStyle = g; ctx.lineWidth = 2.4;
+              ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + st.len, sy); ctx.stroke();
+            }
+          } else if (eff === 'dust' || eff === 'sunbeams') {
+            if (eff === 'sunbeams') {
+              for (let i = 0; i < 3; i++) {
+                const bx = cW * (0.2 + i * 0.28);
+                const g = ctx.createLinearGradient(bx, 0, bx + 140, cH * 0.85);
+                g.addColorStop(0, `rgba(255, 238, 194, ${0.1 + breath * 0.04})`); g.addColorStop(1, 'rgba(255, 238, 194, 0)');
+                ctx.fillStyle = g;
+                ctx.beginPath(); ctx.moveTo(bx, 0); ctx.lineTo(bx + 90, 0); ctx.lineTo(bx + 240, cH); ctx.lineTo(bx + 90, cH); ctx.closePath(); ctx.fill();
+              }
+            }
+            for (const f of fx.fireflies) {
+              f.x = (f.x + f.vx * 0.6 + 1) % 1; f.y = (f.y + f.vy * 0.6 + 1) % 1;
+              const a = 0.14 + 0.36 * (0.5 + 0.5 * Math.sin(animT * 1.1 + f.p));
+              ctx.fillStyle = `rgba(255, 228, 174, ${a})`;
+              ctx.beginPath(); ctx.arc(f.x * cW, f.y * cH, f.r * 0.85, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+        } catch (e) {}
+        requestAnimationFrame(renderAtmosphere);
+      }
+
+      /* ======================================================================
+         9. 5-QUESTION PERSONALIZED FREQUENCY & FORTUNE QUIZ
+         ====================================================================== */
+      const QUIZ = [
+        { q: '지금 이 밤, 당신의 마음에 가장 먼저 떠오르는 바람은 무엇인가요?', opts: [
+          { t: '아무 생각 없이 푹 자고 몸과 마음을 회복하고 싶어요', k: 'sleep' },
+          { t: '돈과 좋은 기회가 술술 들어오는 풍요로운 흐름을 원해요', k: 'wealth' },
+          { t: '설레고 따뜻한 사랑, 나와 잘 맞는 인연을 만나고 싶어요', k: 'love' },
+          { t: '그리운 사람과 오해를 풀고 마음이 다시 닿았으면 해요', k: 'reunion' },
+          { t: '뜻밖의 행운이 찾아오거나, 맑게 집중해 목표를 이루고 싶어요', k: 'luck' }
+        ]},
+        { q: '오늘 밤 가장 머물고 싶은 풍경은 어디인가요?', opts: [
+          { t: '달빛 안개가 깔린 노르웨이의 고요한 밤 숲길', k: 'sleep' },
+          { t: '빗방울이 흐르는 밤 창가, 은은한 황금빛 조명 아래', k: 'wealth' },
+          { t: '눈 내리는 설산 오두막, 따스한 벽난로 앞', k: 'love' },
+          { t: '달빛이 잔잔히 비치는 안개 낀 중세의 호수', k: 'reunion' },
+          { t: '별빛과 오로라가 일렁이는 북유럽 밤하늘', k: 'luck' }
+        ]},
+        { q: '내일 아침 눈을 떴을 때 가장 반가울 소식은 무엇인가요?', opts: [
+          { t: '오랜만에 꿈도 안 꾸고 개운하게 일어난 내 컨디션', k: 'sleep' },
+          { t: '기대 이상의 수익·합격·좋은 제안이 담긴 알림', k: 'wealth' },
+          { t: '마음을 설레게 하는 다정한 인연의 연락', k: 'love' },
+          { t: '보고 싶었던 그 사람에게서 온 따뜻한 안부 메시지', k: 'reunion' },
+          { t: '막혀 있던 일이 술술 풀리고 집중력이 폭발하는 하루', k: 'focus' }
+        ]},
+        { q: '지금 내 마음의 에너지에 가장 필요한 것은 무엇인가요?', opts: [
+          { t: '지친 신경을 포근하게 감싸주는 깊은 휴식', k: 'sleep' },
+          { t: '불안을 지우고 넉넉함을 끌어당기는 풍요의 확신', k: 'wealth' },
+          { t: '마음의 문을 부드럽게 열어주는 따뜻한 사랑의 온기', k: 'love' },
+          { t: '상처를 어루만지고 인연을 이어주는 기적 같은 치유', k: 'reunion' },
+          { t: '잡념을 비우고 맑은 직관으로 몰입하는 명료함', k: 'focus' }
+        ]},
+        { q: '오늘 밤 가장 끌리는 빛의 색깔은 무엇인가요?', opts: [
+          { t: '깊고 고요한 밤바다의 딥 블루', k: 'sleep' },
+          { t: '풍요와 행운을 부르는 샴페인 골드', k: 'wealth' },
+          { t: '벽난로 불빛 같은 따뜻한 로즈 앰버', k: 'love' },
+          { t: '치유와 기적을 담은 신비로운 에메랄드', k: 'reunion' },
+          { t: '맑고 선명한 오로라 바이올렛', k: 'luck' }
+        ]}
+      ];
+
+      const QUIZ_PROFILES = {
+        sleep: { emoji: '🌙', title: '깊은 수면·회복형 (432Hz)', desc: '지친 신경을 내려놓고 깊은 잠으로 빠져들 시간이에요. 432Hz 안정 파동과 델타파 2.5Hz, 밤바다 파도가 포근한 숙면을 돕습니다.', spec: '432Hz · 델타 2.5Hz · 노르웨이의 밤 숲길', quote: '"오늘 하루도 충분히 잘 해냈습니다. 이제 모든 긴장을 내려놓고 평온한 밤에 기대어 보세요."' },
+        wealth: { emoji: '💰', title: '풍요·재물운 끌어당김형 (888Hz)', desc: '돈과 좋은 기회가 자연스럽게 흘러들어오도록 마음의 주파수를 맞출 때예요. 888Hz 풍요 파동과 세타파 6Hz, 타닥거리는 벽난로 온기가 넉넉한 확신을 더해줍니다.', spec: '888Hz · 세타 6Hz · 설산 오두막 벽난로', quote: '"돈과 풍요로운 기회들이 매일 자연스럽고 편안하게 나에게 흘러들어옵니다."' },
+        love: { emoji: '💗', title: '설레는 애정운·조화형 (639Hz)', desc: '따뜻한 사랑과 좋은 인연을 부르는 밤이에요. 639Hz 사랑·조화 주파수와 알파파 8Hz, 창밖의 잔잔한 밤비가 마음을 포근하게 열어줍니다.', spec: '639Hz · 알파 8Hz · 비 내리는 밤 창가', quote: '"나는 있는 그대로 충분히 사랑받을 자격이 있는 따뜻하고 매력적인 사람입니다."' },
+        reunion: { emoji: '💌', title: '그리운 재회운·치유형 (528Hz)', desc: '오해를 녹이고 그리운 인연과 마음이 다시 닿기를 바라는 밤이에요. 528Hz 기적·치유 파동과 세타파 5.5Hz, 잔잔한 밤비가 마음을 부드럽게 이어줍니다.', spec: '528Hz · 세타 5.5Hz · 안개 낀 중세의 호수', quote: '"진심으로 이어진 인연은 잠시 멀어져도 결국 가장 좋은 타이밍에 다시 닿습니다."' },
+        luck: { emoji: '🍀', title: '행운·기적 끌어당김형 (528Hz)', desc: '뜻밖의 행운과 기분 좋은 우연이 찾아올 밤이에요. 528Hz 기적 주파수와 알파파 10Hz, 부드러운 화이트 노이즈가 긍정적인 에너지를 깨워줍니다.', spec: '528Hz · 알파 10Hz · 북유럽 오로라 밤하늘', quote: '"좋은 운과 기분 좋은 우연들이 매일 자연스럽게 나를 찾아옵니다."' },
+        focus: { emoji: '🎯', title: '고요한 초집중형 (40Hz)', desc: '잡념을 비우고 맑은 집중이 필요한 밤이에요. 감마파 40Hz와 432Hz 베이스, 심야 서재의 밤비 소리가 흔들리지 않는 몰입을 만들어 드립니다.', spec: '432Hz · 감마 40Hz · 따스한 심야의 서재', quote: '"고요한 집중 속에서 나의 생각은 명료해지고, 창의적인 영감이 샘솟습니다."' }
+      };
+
+      let qIdx = 0, qScores = {}, qWinner = 'sleep';
+
+      function openQuiz() {
+        qIdx = 0;
+        qScores = { sleep: 0, wealth: 0, love: 0, reunion: 0, luck: 0, focus: 0 };
+        document.getElementById('quizStepView').classList.remove('hidden');
+        document.getElementById('quizResultView').classList.add('hidden');
+        renderQuizStep();
+        document.getElementById('quizModal').classList.add('open');
+      }
+
+      function renderQuizStep() {
+        const item = QUIZ[qIdx];
+        document.getElementById('quizBar').style.width = `${((qIdx + 1) / QUIZ.length) * 100}%`;
+        document.getElementById('quizStepNum').textContent = `${qIdx + 1} / ${QUIZ.length}`;
+        document.getElementById('quizQ').textContent = item.q;
+        const wrap = document.getElementById('quizOpts');
+        wrap.innerHTML = '';
+        item.opts.forEach(o => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'quiz-opt';
+          btn.textContent = o.t;
+          btn.addEventListener('click', () => {
+            qScores[o.k]++;
+            qIdx++;
+            if (qIdx < QUIZ.length) renderQuizStep();
+            else showQuizResult();
+          });
+          wrap.appendChild(btn);
+        });
+      }
+
+      function showQuizResult() {
+        qWinner = Object.keys(qScores).reduce((a, b) => (qScores[a] >= qScores[b] ? a : b));
+        const p = QUIZ_PROFILES[qWinner];
+        document.getElementById('resEmoji').textContent = p.emoji;
+        document.getElementById('resTitle').textContent = p.title;
+        document.getElementById('resDesc').textContent = p.desc;
+        document.getElementById('resSpec').textContent = p.spec;
+        document.getElementById('resQuote').textContent = p.quote;
+
+        const obj = MONETIZATION_CONFIG.objects[qWinner] || MONETIZATION_CONFIG.objects.sleep;
+        document.getElementById('objetTitle').textContent = obj.title;
+        document.getElementById('objetDesc').textContent = obj.desc;
+        const objLink = document.getElementById('objetLink');
+        objLink.href = obj.url || '#';
+        objLink.dataset.url = obj.url || '#';
+
+        document.getElementById('quizStepView').classList.add('hidden');
+        document.getElementById('quizResultView').classList.remove('hidden');
+      }
+
+      /* ======================================================================
+         10. UI SYNC & GALLERY RENDER
+         ====================================================================== */
+      function applyPreset(key, autoPlay) {
+        const p = PRESETS[key];
+        if (!p) return;
+        state.preset = key;
+        state.modeName = p.name;
+        state.activeTheme = p.theme;
+        state.hz = p.hz;
+        state.beat = p.beat;
+        state.scene = p.scene;
+        state.rainVol = p.rain;
+        state.fireVol = p.fire;
+        state.waveVol = p.wave;
+        state.whiteVol = p.white;
+        drawNextAffirmation(true);
+        applyScene(state.scene);
+        if (autoPlay) togglePlay(true);
+        else { syncAudio(0.18); syncKeepAliveAndMediaSession(); }
+        updateUI();
+        showToast(`${p.emoji} ${p.name} · ${p.hz}Hz`);
+      }
+
+      function renderSceneGallery() {
+        const grid = document.getElementById('sceneGrid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        SCENES.forEach(sc => {
+          if (state.sceneCat !== '전체' && sc.category !== state.sceneCat) return;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'scene-card' + (state.scene === sc.id ? ' active' : '');
+          card.style.background = sc.gradient;
+          card.innerHTML = `
+            <img class="scene-card-img" src="${sc.photo.replace('w=1920', 'w=480')}" alt="" loading="lazy" onerror="this.style.display='none'">
+            <div class="scene-card-scrim"></div>
+            <span class="scene-active-dot"></span>
+            <span class="scene-card-title">${sc.title}</span>
+            <span class="scene-card-sub">${sc.subtitle}</span>
+          `;
+          card.addEventListener('click', () => {
+            state.scene = sc.id;
+            applyScene(sc.id);
+            syncKeepAliveAndMediaSession();
+            document.getElementById('sceneModal').classList.remove('open');
+            updateUI();
+            showToast(`배경: ${sc.title}`);
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      function toggleDrawer(open) {
+        const drawer = document.getElementById('fineTuneDrawer');
+        const backdrop = document.getElementById('drawerBackdrop');
+        if (drawer) drawer.classList.toggle('open', open);
+        if (backdrop) backdrop.classList.toggle('open', open);
+      }
+
+      function updateUI() {
+        document.body.classList.toggle('is-playing', state.isPlaying);
+        document.getElementById('iconPlay').classList.toggle('hidden', state.isPlaying);
+        document.getElementById('iconPause').classList.toggle('hidden', !state.isPlaying);
+        document.getElementById('zenPlayBtn').textContent = state.isPlaying ? '일시정지' : '재생';
+
+        const activePresetObj = PRESETS[state.preset];
+        const badgeEmoji = activePresetObj ? activePresetObj.emoji : '✨';
+        document.getElementById('centerThemeBadge').textContent = `${badgeEmoji} ${state.modeName} · ${state.hz}Hz`;
+        document.getElementById('drawerHzVal').textContent = `${state.hz} Hz`;
+        document.getElementById('fineHzSlider').value = state.hz;
+        document.getElementById('drawerBeatVal').textContent = formatBeatLabel(state.beat);
+        document.getElementById('fineBeatSlider').value = state.beat;
+        document.getElementById('carrierSyncBadge').textContent = `${getHarmonizedCarrier(state.hz)}Hz 동기화`;
+
+        document.getElementById('masterVolSlider').value = Math.round(state.masterVol * 100);
+        const zenVol = document.getElementById('zenVolSlider');
+        if (zenVol) zenVol.value = Math.round(state.masterVol * 100);
+        document.getElementById('rainSlider').value = Math.round(state.rainVol * 100);
+        document.getElementById('rainVal').textContent = `${Math.round(state.rainVol * 100)}%`;
+        document.getElementById('fireSlider').value = Math.round(state.fireVol * 100);
+        document.getElementById('fireVal').textContent = `${Math.round(state.fireVol * 100)}%`;
+        document.getElementById('waveSlider').value = Math.round(state.waveVol * 100);
+        document.getElementById('waveVal').textContent = `${Math.round(state.waveVol * 100)}%`;
+        document.getElementById('whiteSlider').value = Math.round(state.whiteVol * 100);
+        document.getElementById('whiteVal').textContent = `${Math.round(state.whiteVol * 100)}%`;
+
+        document.querySelectorAll('.preset-pills .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === state.preset));
+        document.querySelectorAll('#sceneCatPills .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === state.sceneCat));
+        document.querySelectorAll('#hzChips .chip-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.hz) === state.hz));
+      }
+
+      /* ======================================================================
+         11. SAFE BOOTSTRAP & EVENT BINDINGS (Zero Null Errors)
+         ====================================================================== */
+      document.addEventListener('DOMContentLoaded', () => {
+        injectPWAManifest();
+
+        canvas = document.getElementById('atmosphereCanvas');
+        if (canvas) {
+          ctx = canvas.getContext('2d');
+          resizeCanvas();
+          window.addEventListener('resize', resizeCanvas);
+        }
+
+        // Build 11 Solfeggio/Fortune Hz Chips
+        const hzWrap = document.getElementById('hzChips');
+        if (hzWrap) {
+          SOLFEGGIO_LIST.forEach(hz => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'chip-btn';
+            btn.dataset.hz = hz;
+            btn.textContent = `${hz}Hz`;
+            btn.addEventListener('click', () => {
+              state.hz = hz; state.preset = ''; state.modeName = '커스텀';
+              syncAudio(0.14); syncKeepAliveAndMediaSession(); updateUI();
+            });
+            hzWrap.appendChild(btn);
+          });
+        }
+
+        // Initial Affirmation & Click Handlers
+        drawNextAffirmation(false);
+        document.getElementById('affirmationQuote').addEventListener('click', () => drawNextAffirmation(true));
+        document.getElementById('nextQuoteBtn').addEventListener('click', () => drawNextAffirmation(true));
+
+        // Play / Pause & 6 Presets
+        document.getElementById('playBtn').addEventListener('click', () => togglePlay());
+        document.getElementById('zenPlayBtn').addEventListener('click', () => togglePlay());
+        document.querySelectorAll('.preset-pills .pill-btn').forEach(b => {
+          b.addEventListener('click', () => applyPreset(b.dataset.preset, false));
+        });
+
+        // Sliders & Timer
+        document.getElementById('masterVolSlider').addEventListener('input', e => { state.masterVol = Number(e.target.value) / 100; syncAudio(0.06); updateUI(); });
+        document.getElementById('zenVolSlider').addEventListener('input', e => { state.masterVol = Number(e.target.value) / 100; syncAudio(0.06); updateUI(); });
+        document.getElementById('timerCycleBtn').addEventListener('click', cycleSleepTimer);
+        document.getElementById('fineHzSlider').addEventListener('input', e => { state.hz = Number(e.target.value); state.preset = ''; state.modeName = '커스텀'; syncAudio(0.06); syncKeepAliveAndMediaSession(); updateUI(); });
+        document.getElementById('fineBeatSlider').addEventListener('input', e => { state.beat = Number(e.target.value); syncAudio(0.06); updateUI(); });
+        document.getElementById('rainSlider').addEventListener('input', e => { state.rainVol = Number(e.target.value) / 100; syncAudio(0.06); updateUI(); });
+        document.getElementById('fireSlider').addEventListener('input', e => { state.fireVol = Number(e.target.value) / 100; syncAudio(0.06); updateUI(); });
+        document.getElementById('waveSlider').addEventListener('input', e => { state.waveVol = Number(e.target.value) / 100; syncAudio(0.06); updateUI(); });
+        document.getElementById('whiteSlider').addEventListener('input', e => { state.whiteVol = Number(e.target.value) / 100; syncAudio(0.06); updateUI(); });
+
+        // Fine-Tune Drawer
+        document.getElementById('openDrawerBtn').addEventListener('click', () => toggleDrawer(true));
+        document.getElementById('closeDrawerBtn').addEventListener('click', () => toggleDrawer(false));
+        document.getElementById('drawerBackdrop').addEventListener('click', () => toggleDrawer(false));
+
+        // 20-Scene Background Gallery & Custom Photo Upload
+        document.getElementById('sceneMenuBtn').addEventListener('click', () => {
+          renderSceneGallery();
+          document.getElementById('sceneModal').classList.add('open');
+        });
+        document.getElementById('closeSceneBtn').addEventListener('click', () => document.getElementById('sceneModal').classList.remove('open'));
+        document.getElementById('sceneModal').addEventListener('click', e => { if (e.target.id === 'sceneModal') e.target.classList.remove('open'); });
+        document.querySelectorAll('#sceneCatPills .pill-btn').forEach(b => {
+          b.addEventListener('click', () => { state.sceneCat = b.dataset.cat; updateUI(); renderSceneGallery(); });
+        });
+
+        const fileInput = document.getElementById('customPhotoInput');
+        document.getElementById('uploadPhotoBtn').addEventListener('click', () => {
+          document.getElementById('sceneModal').classList.remove('open');
+          fileInput.click();
+        });
+        fileInput.addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => {
+            state.customPhotoData = ev.target.result;
+            state.scene = 'custom';
+            applyScene('custom');
+            syncKeepAliveAndMediaSession();
+            updateUI();
+            showToast('내 사진이 밤 배경으로 적용되었습니다');
+          };
+          reader.readAsDataURL(file);
+        });
+
+        // Zen Mode
+        document.getElementById('zenBtn').addEventListener('click', () => { toggleDrawer(false); document.body.classList.add('zen-mode'); });
+        document.getElementById('zenExitBtn').addEventListener('click', () => document.body.classList.remove('zen-mode'));
+        document.getElementById('zenNextSceneBtn').addEventListener('click', () => {
+          const curIdx = SCENES.findIndex(s => s.id === state.scene);
+          const nextScene = SCENES[(curIdx + 1) % SCENES.length];
+          state.scene = nextScene.id;
+          applyScene(nextScene.id);
+          syncKeepAliveAndMediaSession();
+          updateUI();
+          showToast(`배경: ${nextScene.title}`);
+        });
+
+        // Non-Intrusive Monetization Links (Preview Toast if placeholder '#')
+        const supportEl = document.getElementById('supportLink');
+        if (supportEl) {
+          supportEl.href = MONETIZATION_CONFIG.supportUrl || '#';
+          supportEl.addEventListener('click', e => {
+            const url = MONETIZATION_CONFIG.supportUrl;
+            if (!url || url === '#') {
+              e.preventDefault();
+              showToast('코드 상단 MONETIZATION_CONFIG.supportUrl에 후원 링크를 연결해 주세요 ☕');
+            }
+          });
+        }
+        const objetEl = document.getElementById('objetLink');
+        if (objetEl) {
+          objetEl.addEventListener('click', e => {
+            const url = objetEl.dataset.url;
+            if (!url || url === '#') {
+              e.preventDefault();
+              showToast('코드 상단 MONETIZATION_CONFIG.objects에 스토어·제휴 링크를 연결해 주세요 ✨');
+            }
+          });
+        }
+
+        // 5-Question Quiz
+        document.getElementById('openQuizBtn').addEventListener('click', openQuiz);
+        document.getElementById('closeQuizBtn').addEventListener('click', () => document.getElementById('quizModal').classList.remove('open'));
+        document.getElementById('quizModal').addEventListener('click', e => { if (e.target.id === 'quizModal') e.target.classList.remove('open'); });
+        document.getElementById('retryQuizBtn').addEventListener('click', openQuiz);
+        document.getElementById('applyQuizBtn').addEventListener('click', () => {
+          document.getElementById('quizModal').classList.remove('open');
+          applyPreset(qWinner, true);
+        });
+
+        applyScene(state.scene);
+        updateTimerButtonText();
+        updateUI();
+        renderAtmosphere();
+      });
+    })();
+  </script>
+</body>
+</html>
